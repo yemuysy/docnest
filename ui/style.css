@@ -598,3 +598,9 @@ progress {
     outline-offset: -2px;
   }
 }
+
+#versionButton{display:block;margin:6px auto 0;padding:4px 7px;min-height:23px;border:none;font:inherit;font-size:12px;color:var(--accent,#1564c8);border-radius:6px;background:transparent;cursor:pointer}
+#releaseWindow{color:CanvasText;background:Canvas;border:1px solid GrayText;border-radius:15px;padding:23px;width:min(470px,85vw);max-height:85vh;overflow:auto}
+#releaseWindow p,#releaseWindow code{font-size:13px;line-height:1.55;display:block;white-space:pre-line;max-height:155px;overflow:auto;overflow-wrap:anywhere;margin:12px 0;color:inherit;user-select:text}
+#releaseWindow button{color:ButtonText;background:ButtonFace;padding:6px 11px;margin:4px 7px 4px 0;font-size:13px;border-radius:9px;cursor:pointer;border:1px solid GrayText}
+#releaseWindow::backdrop{background:#080a1f55}

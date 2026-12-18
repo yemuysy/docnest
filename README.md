@@ -4,6 +4,22 @@ English · [简体中文](README.zh-CN.md) · MIT
 
 A Rust and Tauri desktop assistant for offline document search, text recognition and answers with sources. No cloud API or local HTTP server is needed. Interface language follows the system on first use, then remembers your choice.
 
+<!-- gallery -->
+
+[Download](https://github.com/yemuysy/docnest/releases/latest) · [All releases](https://github.com/yemuysy/docnest/releases)
+
+[![CI](https://github.com/yemuysy/docnest/actions/workflows/check.yml/badge.svg)](https://github.com/yemuysy/docnest/actions) [![Release](https://img.shields.io/github/v/release/yemuysy/docnest)](https://github.com/yemuysy/docnest/releases) [![MIT](https://img.shields.io/badge/license-MIT-25805f)](LICENSE)
+
+![Answers with document sources](docs/screenshots/en/overview.png)
+
+App interface shown with sample data.
+
+## Read the highlighted source passage
+
+![Read the highlighted source passage](docs/screenshots/en/detail.png)
+
+<!-- /gallery -->
+
 ## Getting started
 
 1. Extract the entire portable build. Start DocNest.exe on Windows with WebView2 installed. The full offline package includes a local model and runtime. The source tree and CI builds omit those files.
@@ -37,3 +53,13 @@ The UI test uses a mock bridge. Real OCR and model tests require additional fixt
 Next to the executable place [llama.cpp b13435](https://github.com/ggml-org/llama.cpp/releases/tag/b13435) under runtime/ with llama-completion and its native libraries. Put [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/Qwen/Qwen3-4B-GGUF) in models/ or use the model picker. For Windows x64 the tested Vulkan runtime archive has SHA-256 3944d9c22ea564b768eff65086dd701686912b9d4c4f88306dff6fe9c35fffc4. The tested Qwen model has SHA-256 7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5.
 
 DocNest source is MIT licensed. Runtime libraries, models and system components retain their own licenses, including llama.cpp (MIT), LLVM OpenMP and the Qwen3 weights (Apache-2.0). Keep their notices with any distributed copies.
+
+## Updates and recovery
+
+Open **Version & updates** in the sidebar to check stable releases on demand. The Windows x64 portable updater checks the archive against the SHA-256 digest published by GitHub. The digest is not a code signature. Finish active tasks, close the app, check the destination and type YES to replace the executable. Extract a full release separately when dependencies change.
+
+The previous executable is kept under Versions. Select Restore previous in the version dialog. If startup fails, exit all instances, save the current executable separately and copy the desired version back under its original filename. Rollback covers the main binary only. User files and settings are separate. No rollback exists on a fresh install.
+
+Main branch builds produce test packages. Push a matching vX.Y.Z tag to publish after required checks pass. Windows packages are unsigned. macOS packages use ad hoc signing without notarization.
+
+GitHub packages exclude model weights and the runtime. On Windows x64 run Setup-AI.ps1 from the app folder for a verified Vulkan runtime. Pass -Model to also download Qwen3 4B (about 2.5 GB), or choose existing weights.

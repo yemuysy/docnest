@@ -4,6 +4,22 @@
 
 用 Rust 和 Tauri 开发的桌面助手，支持离线检索、文字识别和带出处的文档问答。无需云端 API 或本机 HTTP 服务。初次使用跟随系统语言，可在侧栏手动切换并记住中英文选择。
 
+<!-- gallery -->
+
+[下载成品](https://github.com/yemuysy/docnest/releases/latest) · [全部版本](https://github.com/yemuysy/docnest/releases)
+
+[![CI](https://github.com/yemuysy/docnest/actions/workflows/check.yml/badge.svg)](https://github.com/yemuysy/docnest/actions) [![Release](https://img.shields.io/github/v/release/yemuysy/docnest)](https://github.com/yemuysy/docnest/releases) [![MIT](https://img.shields.io/badge/license-MIT-25805f)](LICENSE)
+
+![文档问答与来源](docs/screenshots/zh-CN/overview.png)
+
+桌面界面使用示例数据。
+
+## 点击来源查看匹配段落
+
+![点击来源查看匹配段落](docs/screenshots/zh-CN/detail.png)
+
+<!-- /gallery -->
+
 ## 使用方法
 
 1. 完整解压便携包。在装有 WebView2 的 Windows 上运行 DocNest.exe。完整离线包含本地模型和推理引擎。源码和 CI 构建不附带这些文件。
@@ -37,3 +53,13 @@
 在主程序旁建立 runtime/ 目录，放入 [llama.cpp b13435](https://github.com/ggml-org/llama.cpp/releases/tag/b13435) 的 llama-completion 和所需动态库。将 [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/Qwen/Qwen3-4B-GGUF) 放入 models/，也可用界面选择其他模型。已测试 Windows x64 Vulkan 引擎压缩包 SHA-256 为 3944d9c22ea564b768eff65086dd701686912b9d4c4f88306dff6fe9c35fffc4。已测试的 Qwen 模型 SHA-256 为 7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5。
 
 DocNest 源码采用 MIT 许可证。推理库、系统组件和模型按各自许可证使用，包括 llama.cpp（MIT）、LLVM OpenMP、Qwen3 权重（Apache-2.0）。分发时请保留相应声明。
+
+## 版本、下载与恢复
+
+点击侧栏的“版本与更新”，按需访问 GitHub 稳定版。Windows x64 便携版可以启动版本管理窗口。确认路径，完成任务并退出应用，输入 YES 后才更换主程序。下载包使用 GitHub 发布附件提供的 SHA-256 核验。摘要检查不等于代码签名。若第三方依赖变化，请单独解压完整包。
+
+上次的可执行文件会保留在 Versions 目录。可在版本窗口选择回退。如果程序无法启动，先退出所有实例，把当前主程序另存，再将 Versions 下所需的文件复制回应用目录并恢复原文件名。此回退仅覆盖主程序，不迁移或恢复用户数据。首次安装没有旧版本。
+
+主分支运行打包检查。推送与源码版本匹配的 vX.Y.Z 标签，所有必需平台测试、构建成功后自动发布正式附件。Windows 程序未签名，macOS 使用临时签名且未经公证。
+
+GitHub 包不含权重或推理引擎。Windows x64 可在程序所在目录运行 Setup-AI.ps1 安装经过校验的 Vulkan 推理引擎。加 -Model 可选装 Qwen3 4B，约 2.5 GB。已有权重可直接选择。

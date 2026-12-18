@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod versions;
 use docnest::{model, Doc, Hit, Library, Result};
 use serde::Serialize;
 use std::{
@@ -190,7 +191,19 @@ fn main() {
     tauri::Builder::default()
         .manage(Shared::default())
         .invoke_handler(tauri::generate_handler![
-            choose, clear, index, search, document, reveal, ask, change, settings, progress, cancel
+            versions::release_info,
+            versions::release_task,
+            choose,
+            clear,
+            index,
+            search,
+            document,
+            reveal,
+            ask,
+            change,
+            settings,
+            progress,
+            cancel
         ])
         .run(tauri::generate_context!())
         .expect("DocNest could not start / DocNest 启动失败")
