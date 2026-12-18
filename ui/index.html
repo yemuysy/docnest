@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DocNest</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="messages.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <aside id="sidebar">
+      <div class="brand"><img src="book.png" alt="" />DocNest</div>
+      <nav>
+        <h3 data-t="library"></h3>
+        <button id="choose"><i data-icon="folder"></i><span data-t="choose"></span></button>
+        <button id="options" hidden>
+          <i data-icon="refresh"></i><span data-t="options"></span>
+        </button>
+        <h3 data-t="types"></h3>
+        <div id="filters"></div>
+      </nav>
+      <footer>
+        <button id="model">
+          <i data-icon="spark"></i><span><b data-t="model"></b><small id="short"></small></span
+          ><i data-icon="right"></i>
+        </button>
+        <label for="lang"><i data-icon="globe"></i><span data-t="language"></span></label>
+        <select id="lang">
+          <option value="auto" data-t="auto"></option>
+          <option value="zh">简体中文</option>
+          <option value="en">English</option>
+        </select>
+      </footer>
+    </aside>
+    <main>
+      <header>
+        <button id="side" aria-controls="sidebar" aria-expanded="true">
+          <i data-icon="sidebar"></i>
+        </button>
+        <h1 id="title"></h1>
+        <button id="clear" hidden data-t="clear"></button>
+      </header>
+      <div id="notice" hidden role="alert"></div>
+      <section id="start">
+        <img src="book.png" alt="" />
+        <h2 data-t="intro"></h2>
+        <p data-t="about"></p>
+        <button class="primary" id="open">
+          <i data-icon="folder"></i><span data-t="choose"></span>
+        </button>
+        <small data-t="privacy"></small>
+      </section>
+      <section id="workspace" hidden>
+        <form id="form">
+          <label class="search"
+            ><i data-icon="search"></i
+            ><input id="query" type="search" maxlength="240" autocomplete="off" spellcheck="false"
+          /></label>
+          <button class="secondary" id="find" type="submit" data-t="find"></button>
+          <button class="primary" id="ask" type="button">
+            <i data-icon="spark"></i><span data-t="ask"></span>
+          </button>
+        </form>
+        <div class="row"><span id="stats" role="status"></span><button id="folder"></button></div>
+        <div id="split">
+          <section id="list"></section>
+          <section id="detail" tabindex="0"></section>
+        </div>
+      </section>
+    </main>
+    <dialog id="sheet" aria-labelledby="caption">
+      <h2 id="caption"></h2>
+      <div id="setup" hidden>
+        <p id="location"></p>
+        <label><input id="recursive" type="checkbox" /><span data-t="recursive"></span></label>
+        <label><input id="media" type="checkbox" /><span data-t="media"></span></label>
+        <p data-t="limits"></p>
+      </div>
+      <div id="prefs" hidden>
+        <p id="modelpath"></p>
+        <strong id="state"></strong>
+        <p data-t="help"></p>
+        <label><input id="cpu" type="checkbox" /><span data-t="cpu"></span></label>
+        <button id="default" data-t="restore"></button>
+      </div>
+      <p id="explain"></p>
+      <div class="controls">
+        <button id="cancel" class="secondary" data-t="cancel"></button
+        ><button class="primary" id="yes"></button>
+      </div>
+    </dialog>
+    <dialog id="wait" aria-labelledby="stage">
+      <h2 id="stage"></h2>
+      <progress id="progress" aria-labelledby="stage"></progress>
+      <div class="row"><span id="elapsed"></span><button id="stop" data-t="stop"></button></div>
+    </dialog>
+  </body>
+</html>

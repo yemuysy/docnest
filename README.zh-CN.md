@@ -1,0 +1,39 @@
+# DocNest 本地 AI 助手
+
+简体中文 · [English](README.md) · MIT
+
+用 Rust 和 Tauri 开发的桌面助手，支持离线检索、文字识别和带出处的文档问答。无需云端 API 或本机 HTTP 服务。初次使用跟随系统语言，可在侧栏手动切换并记住中英文选择。
+
+## 使用方法
+
+1. 完整解压便携包。在装有 WebView2 的 Windows 上运行 DocNest.exe。完整离线包含本地模型和推理引擎。源码和 CI 构建不附带这些文件。
+2. 点击“选择文件夹”，默认只处理第一层。子目录、图片和 PDF 识别可以分别开启。确认“建立索引”。改选其他文件夹后，新索引建立成功才替换原索引。
+3. 输入关键词或短语，点击“搜索”。选择结果查看匹配段落。“打开所在文件夹”可定位原文件目录。文件变更后点击“重新索引”刷新。
+4. 问题中尽量使用原文关键词。点击“提问”，程序通过单词和中文相邻双字匹配，选取至多五份文档中得分最高的段落及邻近文字，通过标准输入交给本地模型。没有匹配时不会调用模型。点击回答下方的来源可跳转到原文。请核对识别内容、答案和引用编号。
+5. 点击“本地模型”可以选择兼容的 GGUF 对话模型、恢复默认路径、启用纯 CPU 模式。换模型保留当前索引。分卷权重放在同一目录，选第一卷。引擎需支持模型架构和对话模板。通过文件头检查仍可能不兼容。
+6. 点击“移除文件夹”清除本次会话，原文件保留。重启后需要重新选择目录。按 Ctrl（macOS 为 Command）搭配 O 选目录，F 聚焦搜索，Enter 提问，R 打开重新索引选项，B 切换侧栏。Esc 取消对话框或停止处理。
+
+## 范围与隐私
+
+请只使用可信的本地文档和模型。文档、识别文字与回答仅在本次会话的内存里处理。启动时不会自动扫描。自选模型路径存于本地应用数据目录的 DocNest/model.json，语言和 CPU 偏好保存在 WebView 本地存储。系统的文件选择器可能保留最近访问位置。停止时可能需要等待当前文件或页面处理完毕。
+
+- 支持 UTF-8 编码的 TXT、Markdown、CSV、TSV、RST、LOG 和 DOCX 正文。Windows 使用系统 OCR 识别 PNG、BMP、JPEG、TIFF 和渲染后的 PDF 页。中文识别需要简体中文 OCR 语言包。其他平台可另装 Tesseract 和 chi_sim、eng 语言包来识别图片，使用 Poppler 的 pdftotext 提取文字版 PDF。
+- 跳过链接、隐藏项和部分敏感名称，过滤无法覆盖所有隐私文件，建议使用专用目录。单次上限为 30,000 个目录项、5,000 个候选文件、2,000 份文档和约 48 MiB 的索引段落。每个文件不超过 32 MiB，提取最多 1 MiB 文本或 3,000 段。DOCX 正文 XML 限 8 MiB，PDF 最多前 30 页。无法读取、空白、超限或不支持的内容可能会被跳过。
+- 最长 240 个字符。每次提问独立启动模型，使用 8,192 个 token 的上下文，最多输出 480 个 token，180 秒超时。当前为单轮问答。如果失败，可尝试简化问题、使用更小的模型或切换至 CPU 模式。
+
+## 构建
+
+使用稳定版 Rust、Tauri 2 的平台依赖和用于测试的 Node.js。Linux 需要 GTK 3、WebKitGTK 4.1 的开发库。参考 [.github/workflows/check.yml](.github/workflows/check.yml)。
+
+    cargo test --locked --no-default-features
+    node tests/messages.cjs
+    node tests/ui.cjs "/path/to/chrome"
+    cargo build --locked --release
+
+界面测试使用模拟接口。真实 OCR 和问答测试需要额外样本，默认跳过。运行 target/release/DocNest（Windows 带 .exe 后缀）。Windows 便携版未签名。如有 WebView2Loader.dll，请和程序放在一起。
+
+## 离线模型配置
+
+在主程序旁建立 runtime/ 目录，放入 [llama.cpp b13435](https://github.com/ggml-org/llama.cpp/releases/tag/b13435) 的 llama-completion 和所需动态库。将 [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/Qwen/Qwen3-4B-GGUF) 放入 models/，也可用界面选择其他模型。已测试 Windows x64 Vulkan 引擎压缩包 SHA-256 为 3944d9c22ea564b768eff65086dd701686912b9d4c4f88306dff6fe9c35fffc4。已测试的 Qwen 模型 SHA-256 为 7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5。
+
+DocNest 源码采用 MIT 许可证。推理库、系统组件和模型按各自许可证使用，包括 llama.cpp（MIT）、LLVM OpenMP、Qwen3 权重（Apache-2.0）。分发时请保留相应声明。

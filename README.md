@@ -1,0 +1,39 @@
+# DocNest
+
+English · [简体中文](README.zh-CN.md) · MIT
+
+A Rust and Tauri desktop assistant for offline document search, text recognition and answers with sources. No cloud API or local HTTP server is needed. Interface language follows the system on first use, then remembers your choice.
+
+## Getting started
+
+1. Extract the entire portable build. Start DocNest.exe on Windows with WebView2 installed. The full offline package includes a local model and runtime. The source tree and CI builds omit those files.
+2. **Choose folder** opens the native picker. The default scope is the top level only. Enable subfolders and image/PDF reading separately. Confirm **Build index**. Choosing another folder replaces the current index after a successful scan.
+3. Use **Search** for exact phrases or keywords. Choose a result to read the matching passage. **Show folder** opens the parent directory. **Reindex** refreshes a snapshot after changes.
+4. Enter a question containing words from the files and choose **Ask**. The app selects up to five matching documents, takes the highest-scoring passage plus nearby text from each and submits those excerpts to the local model through standard input. Retrieval uses word and Chinese character-pair matching. If nothing matches, no model is run. Click a source below the answer to inspect the text. Always verify OCR, answers and reference numbers.
+5. **Local model** lets you choose a compatible GGUF chat model, restore the default or enable CPU mode. This keeps the current index. For split models keep all parts together and choose the first. The runtime must support the architecture and chat template. File header validation alone does not establish compatibility.
+6. **Remove folder** clears the session without changing the originals. Reopen the folder after restarting. Ctrl (Command on macOS) with O opens the picker, F focuses search, Enter with Ctrl or Command asks a question, R opens reindex options and B toggles the sidebar. Escape cancels the active dialog or stops processing.
+
+## Scope and privacy
+
+Only use trusted local documents and models. File contents, extracted text and answers are held in memory for this session. There is no automatic scan on startup. The app stores the model path under the local app data directory in DocNest/model.json, and language and CPU preferences in webview local storage. Operating system file pickers may keep recent locations. Stop may wait for the current file or page to finish.
+
+- Supports UTF-8 TXT, Markdown, CSV, TSV, RST and LOG files and main-body text in DOCX. Windows uses Windows OCR for PNG, BMP, JPEG, TIFF and rendered PDF pages. Install the Simplified Chinese OCR language pack for Chinese. Other platforms use optional Tesseract with chi_sim and eng data for images, and pdftotext from Poppler for text PDFs.
+- Links, hidden entries and some sensitive names are skipped. These filters are incomplete. Use a dedicated folder. Limits include 30,000 entries, 5,000 candidate files, 2,000 documents, about 48 MiB of indexed passages, 32 MiB per input, 1 MiB of text or 3,000 passages per document, 8 MiB of DOCX body XML and the first 30 PDF pages. Unreadable, empty, oversized or unsupported items may be skipped.
+- A query can be up to 240 characters. Generation runs in a new process for each question with an 8,192-token context, a 480-token output limit and a 180-second timeout. This is single-turn retrieval. Try shorter questions, a smaller model or CPU mode if loading fails.
+
+## Build
+
+Use stable Rust, Tauri 2 platform prerequisites and Node.js for tests. Linux requires GTK 3 and WebKitGTK 4.1 development libraries. See [.github/workflows/check.yml](.github/workflows/check.yml).
+
+    cargo test --locked --no-default-features
+    node tests/messages.cjs
+    node tests/ui.cjs "/path/to/chrome"
+    cargo build --locked --release
+
+The UI test uses a mock bridge. Real OCR and model tests require additional fixtures and are ignored by default. Run target/release/DocNest (.exe on Windows). The Windows portable build is unsigned. Keep WebView2Loader.dll beside the executable when present.
+
+## Offline model setup
+
+Next to the executable place [llama.cpp b13435](https://github.com/ggml-org/llama.cpp/releases/tag/b13435) under runtime/ with llama-completion and its native libraries. Put [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/Qwen/Qwen3-4B-GGUF) in models/ or use the model picker. For Windows x64 the tested Vulkan runtime archive has SHA-256 3944d9c22ea564b768eff65086dd701686912b9d4c4f88306dff6fe9c35fffc4. The tested Qwen model has SHA-256 7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5.
+
+DocNest source is MIT licensed. Runtime libraries, models and system components retain their own licenses, including llama.cpp (MIT), LLVM OpenMP and the Qwen3 weights (Apache-2.0). Keep their notices with any distributed copies.
