@@ -39,6 +39,7 @@
           <i data-icon="sidebar"></i>
         </button>
         <h1 id="title"></h1>
+        <button id="newChat" hidden data-t="newChat"></button>
         <button id="clear" hidden data-t="clear"></button>
       </header>
       <div id="notice" hidden role="alert"></div>
@@ -50,6 +51,7 @@
           <i data-icon="folder"></i><span data-t="choose"></span>
         </button>
         <small data-t="privacy"></small>
+        <button id="purge" data-t="purge"></button>
       </section>
       <section id="workspace" hidden>
         <form id="form">
@@ -74,6 +76,7 @@
       <div id="setup" hidden>
         <p id="location"></p>
         <label><input id="recursive" type="checkbox" /><span data-t="recursive"></span></label>
+        <label><input id="persist" type="checkbox" /><span data-t="persist"></span></label>
         <label><input id="media" type="checkbox" /><span data-t="media"></span></label>
         <p data-t="limits"></p>
       </div>
@@ -81,6 +84,7 @@
         <p id="modelpath"></p>
         <strong id="state"></strong>
         <p data-t="help"></p>
+        <label><input id="expand" type="checkbox" /><span data-t="expand"></span></label>
         <label><input id="cpu" type="checkbox" /><span data-t="cpu"></span></label>
         <button id="default" data-t="restore"></button>
       </div>

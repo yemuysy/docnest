@@ -20,18 +20,20 @@ App interface shown with sample data.
 
 <!-- /gallery -->
 
+**Optional local index** stores extracted document text in plaintext under DocNest/index-v1.json. Reauthorize the folder and enable the option again to reuse matching files by SHA-256. Rebuilding with the option off, removing the folder or clearing the saved index deletes this cache. Keep it off for sensitive documents. The last two exchanges can inform follow-ups. New chat clears the in-memory conversation. Under Local model you can opt into an extra model pass to expand terms with synonyms before retrieval. This is keyword expansion, not vector search. ModelHub changes apply on the next question.
+
 ## Getting started
 
 1. Extract the entire portable build. Start DocNest.exe on Windows with WebView2 installed. The full offline package includes a local model and runtime. The source tree and CI builds omit those files.
 2. **Choose folder** opens the native picker. The default scope is the top level only. Enable subfolders and image/PDF reading separately. Confirm **Build index**. Choosing another folder replaces the current index after a successful scan.
 3. Use **Search** for exact phrases or keywords. Choose a result to read the matching passage. **Show folder** opens the parent directory. **Reindex** refreshes a snapshot after changes.
-4. Enter a question containing words from the files and choose **Ask**. The app selects up to five matching documents, takes the highest-scoring passage plus nearby text from each and submits those excerpts to the local model through standard input. Retrieval uses word and Chinese character-pair matching. If nothing matches, no model is run. Click a source below the answer to inspect the text. Always verify OCR, answers and reference numbers.
+4. Enter a question containing words from the files and choose **Ask**. The app selects up to five matching documents, takes the highest-scoring passage plus nearby text from each and submits those excerpts to the local model through standard input. Retrieval uses word and Chinese character-pair matching. By default, no matching text means no model call. Click a source below the answer to inspect the text. Always verify OCR, answers and reference numbers.
 5. **Local model** lets you choose a compatible GGUF chat model, restore the default or enable CPU mode. This keeps the current index. For split models keep all parts together and choose the first. The runtime must support the architecture and chat template. File header validation alone does not establish compatibility.
 6. **Remove folder** clears the session without changing the originals. Reopen the folder after restarting. Ctrl (Command on macOS) with O opens the picker, F focuses search, Enter with Ctrl or Command asks a question, R opens reindex options and B toggles the sidebar. Escape cancels the active dialog or stops processing.
 
 ## Scope and privacy
 
-Only use trusted local documents and models. File contents, extracted text and answers are held in memory for this session. There is no automatic scan on startup. The app stores the model path under the local app data directory in DocNest/model.json, and language and CPU preferences in webview local storage. Operating system file pickers may keep recent locations. Stop may wait for the current file or page to finish.
+Only use trusted local documents and models. By default the index and conversation live in memory. There is no automatic scan on startup. The app stores the model path under the local app data directory in DocNest/model.json, and language and CPU preferences in webview local storage. Operating system file pickers may keep recent locations. Stop may wait for the current file or page to finish.
 
 - Supports UTF-8 TXT, Markdown, CSV, TSV, RST and LOG files and main-body text in DOCX. Windows uses Windows OCR for PNG, BMP, JPEG, TIFF and rendered PDF pages. Install the Simplified Chinese OCR language pack for Chinese. Other platforms use optional Tesseract with chi_sim and eng data for images, and pdftotext from Poppler for text PDFs.
 - Links, hidden entries and some sensitive names are skipped. These filters are incomplete. Use a dedicated folder. Limits include 30,000 entries, 5,000 candidate files, 2,000 documents, about 48 MiB of indexed passages, 32 MiB per input, 1 MiB of text or 3,000 passages per document, 8 MiB of DOCX body XML and the first 30 PDF pages. Unreadable, empty, oversized or unsupported items may be skipped.

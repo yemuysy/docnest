@@ -1,4 +1,8 @@
 const messages = {
+ persist:['在本机保存明文索引，含提取的原文','Keep a plaintext index on disk, including extracted text'],
+ expand:['提问前用本地模型扩展检索词（较慢）','Expand search terms with the model before answering (slower)'],
+ newChat:['新对话','New chat'],purge:['清除磁盘索引','Clear saved index'],prior:['上文','Earlier turns'],
+ cacheError:['无法更新或清除磁盘索引，请检查 DocNest 应用数据目录的权限。','Cannot update or clear the saved index. Check access to DocNest app data.'],
   library: ['知识库', 'Library'],
   types: ['文档类型', 'Document types'],
   all: ['全部文档', 'All documents'],
@@ -15,8 +19,8 @@ const messages = {
   options: ['重新索引', 'Reindex'],
   clear: ['移除文件夹', 'Remove folder'],
   clearHelp: [
-    '从本次会话中清除索引和问答，原文件会保留。',
-    'Clear this session’s index and answers. Your files will stay in place.',
+    '清除内存和磁盘索引及本次问答，原文件会保留。',
+    'Clear the saved index, session index and answers. Your files will stay in place.',
   ],
   intro: ['从你的文档里找答案', 'Ask your documents'],
   about: [
@@ -24,8 +28,8 @@ const messages = {
     'Choose a folder to search notes and documents or ask a local model. Follow each source back to the matching passage.',
   ],
   privacy: [
-    '仅在本机处理，关闭后清除内存索引。',
-    'Processed on this device. The in-memory index clears on exit.',
+    '默认只在内存中处理，可选保存明文索引。',
+    'In memory by default. Saving a plaintext index is optional.',
   ],
   recursive: ['包含子文件夹', 'Include subfolders'],
   media: ['识别图片和 PDF 文字', 'Read images and PDFs'],

@@ -1,3 +1,4 @@
+pub mod cache;
 pub mod model;
 pub mod ocr;
 use serde::Serialize;
@@ -11,13 +12,13 @@ use std::{
 pub type Result<T> = std::result::Result<T, &'static str>;
 const MAX_BYTES: usize = 48 * 1024 * 1024;
 const FILE_CAP: usize = 1024 * 1024;
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct Passage {
     pub page: usize,
     pub number: usize,
     pub text: String,
 }
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct Doc {
     pub name: String,
     pub kind: String,
@@ -232,6 +233,15 @@ pub fn scan(
     stop: &AtomicBool,
     progress: impl Fn(usize, usize),
 ) -> Result<Library> {
+    cache::scan_cached(input, recursive, media, stop, progress, None)
+}
+fn scan_inner(
+    input: &Path,
+    recursive: bool,
+    stop: &AtomicBool,
+    progress: impl Fn(usize, usize),
+    mut load: impl FnMut(&Path) -> Option<Doc>,
+) -> Result<Library> {
     let dir = root(input)?;
     let mut lib = Library {
         root: dir.clone(),
@@ -290,7 +300,7 @@ pub fn scan(
         if stop.load(Ordering::Relaxed) {
             return Err("cancelled");
         }
-        if let Some(mut doc) = extract(p, media, stop) {
+        if let Some(mut doc) = load(p) {
             doc.name = p
                 .strip_prefix(&dir)
                 .map_err(|_| "unsafeDir")?

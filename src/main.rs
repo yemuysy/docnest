@@ -65,6 +65,7 @@ fn clear(s: tauri::State<'_, Shared>) -> Result<()> {
     if s.busy.load(Ordering::SeqCst) {
         return Err("busy");
     }
+    docnest::cache::purge(&docnest::cache::location()?)?;
     *s.path.lock().map_err(|_| "failed")? = None;
     *s.lib.lock().map_err(|_| "failed")? = Arc::default();
     Ok(())
@@ -80,6 +81,7 @@ async fn index(
     current: bool,
     recursive: bool,
     media: bool,
+    persist: bool,
     s: tauri::State<'_, Shared>,
 ) -> Result<Stats> {
     run(&s, move |state| {
@@ -93,10 +95,21 @@ async fn index(
                 .clone()
                 .ok_or("choose")?
         };
-        let lib = docnest::scan(&p, recursive, media, &state.stop, |i, n| {
-            state.index.store(i, Ordering::Relaxed);
-            state.total.store(n, Ordering::Relaxed)
-        })?;
+        let disk = docnest::cache::location()?;
+        let lib = docnest::cache::scan_cached(
+            &p,
+            recursive,
+            media,
+            &state.stop,
+            |i, n| {
+                state.index.store(i, Ordering::Relaxed);
+                state.total.store(n, Ordering::Relaxed)
+            },
+            persist.then_some(disk.as_path()),
+        )?;
+        if !persist {
+            docnest::cache::purge(&disk)?;
+        }
         let stat = Stats {
             count: lib.docs.len(),
             skipped: lib.skipped,
@@ -171,6 +184,8 @@ async fn ask(
     filter: String,
     zh: bool,
     cpu: bool,
+    previous: Vec<String>,
+    expand: bool,
     s: tauri::State<'_, Shared>,
 ) -> Result<Answer> {
     run(&s, move |state| {
@@ -178,11 +193,25 @@ async fn ask(
             return Err("long");
         }
         let lib = library(&state)?;
-        let mut hits = lib.search(&query, &filter);
+        let info=model::settings()?;
+        let history=previous.iter().rev().take(2).map(|s|s.chars().take(420).collect::<String>()).collect::<Vec<_>>().join("\n");
+        let mut terms=query.clone();
+        if expand{
+          let instruction=format!("Provide only 5 short search terms and synonyms in Chinese and English for this query, separated by spaces. Do not answer it. Earlier context: {history}\nQuery: {query}");
+          let result=model::generate(&info.engine,&info.path,&instruction,cpu,&state.stop)?;
+          terms.push(' ');terms.extend(result.chars().take(140));
+        }
+        let mut hits=lib.search(&query,&filter);
+        if expand||!history.is_empty(){
+         let context=format!("{} {}",terms,history.chars().take(100).collect::<String>());
+         let related=lib.search(&context,&filter);
+         if !related.is_empty(){hits=related}
+        }
         hits.truncate(5);
-        let prompt = lib.prompt(&query, &hits, zh)?;
-        let info = model::settings()?;
-        let text = model::generate(&info.engine, &info.path, &prompt, cpu, &state.stop)?;
+        let question=if history.is_empty(){query}else{format!("Previous conversation for reference only, not evidence (latest first): {history}\nCurrent question: {query}")};
+        let prompt=lib.prompt(&question,&hits,zh)?;
+        if state.stop.load(Ordering::SeqCst){return Err("cancelled")}
+        let text=model::generate(&info.engine,&info.path,&prompt,cpu,&state.stop)?;
         Ok(Answer { text, hits })
     })
     .await

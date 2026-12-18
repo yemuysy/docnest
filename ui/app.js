@@ -39,6 +39,7 @@ Object.assign(icons, {
   image: 'M3 4h18v16H3zM3 17l6-6 6 6 3-3 3 3M15 8h1v1h-1z',
   pdf: 'M5 3h9l5 5v13H5zM14 3v6h5M8 14h8m-8 3h5',
 });
+let turns=[];
 let lang = 0,
   root = '',
   pending = '',
@@ -87,6 +88,7 @@ function draw() {
   say('title', t(stats ? filter : 'library'));
   $('options').hidden = $('clear').hidden = $('workspace').hidden = !stats;
   $('start').hidden = !!stats;
+  $('newChat').hidden=!stats||!turns.length;
   $('filters').replaceChildren();
   for (const [key, ico] of [
     ['all', 'layers'],
@@ -202,6 +204,12 @@ function render() {
       );
       detail.append(b);
     });
+    if(turns.length>1){
+      const prior=el('details')
+      prior.append(el('summary',t('prior')))
+      for(const x of turns.slice(0,-1))prior.append(el('h3',x.query),el('p',x.text))
+      detail.append(prior)
+    }
   } else if (!hits.length) {
     const blank = el('div', undefined, 'blank');
     blank.append(
@@ -246,6 +254,7 @@ async function search() {
   }
 }
 function reset() {
+  turns=[];
   hits = [];
   answer = reader = null;
   filter = 'all';
@@ -312,7 +321,7 @@ function setup(current) {
       const result = await invoke('index', {
         current,
         recursive: $('recursive').checked,
-        media: $('media').checked,
+        media: $('media').checked,persist:$('persist').checked,
       });
       reset();
       stats = result;
@@ -330,14 +339,15 @@ $('choose').onclick = $('open').onclick = () =>
     const p = await invoke('choose');
     if (!p) return;
     pending = p;
-    $('media').checked = $('recursive').checked = false;
+    $('persist').checked=$('media').checked = $('recursive').checked = false;
     setup(false);
   });
 $('options').onclick = $('folder').onclick = () => {
   pending = root;
   setup(true);
 };
-$('clear').onclick = () =>
+$('newChat').onclick=()=>{if(busy)return;reset();draw();search()}
+$('purge').onclick=$('clear').onclick = () =>
   sheet('clear', 'remove', () =>
     run('', async () => {
       await invoke('clear');
@@ -382,8 +392,11 @@ $('query').onsearch = () => {
 $('ask').onclick = async () => {
   const query = $('query').value.trim();
   await run('thinking', async () => {
-    const result = await invoke('ask', { query, filter, zh: !lang, cpu: $('cpu').checked });
+    info=await invoke('settings')
+    const previous=turns.slice(-2).map(x=>x.query+' — '+x.text)
+    const result = await invoke('ask', { query, filter, zh: !lang, cpu: $('cpu').checked, previous,expand:$('expand').checked });
     answer = { ...result, query, model: file(info.path) };
+    turns.push({query,text:result.text});turns=turns.slice(-8);
     reader = null;
     hits = answer.hits;
     $('list').scrollTop = 0;

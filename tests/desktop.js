@@ -137,6 +137,9 @@ window.addEventListener('load', async () => {
         : 'When does the station open and when should I arrive?',
     );
     await click('ask');
+    assert(!g('persist').checked&&!g('newChat').hidden,'private defaults')
+    await click('ask')
+    assert(g('detail').querySelector('details'),'history')
     assert(g('detail').querySelectorAll('.ref').length === 2, 'sources');
     g('detail').querySelector('.ref').click();
     await step();
