@@ -1,6 +1,6 @@
 {
   "productName": "DocNest",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "identifier": "io.github.yemuysy.docnest",
   "build": { "frontendDist": "ui" },
   "app": {

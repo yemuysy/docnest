@@ -146,9 +146,18 @@ mod tests {
     #[test]
     fn cache_scope_and_revocation() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join("library");
-        let path = tmp.path().join("cache.json");
+        // macOS may expose the temporary directory through a symlink.
+        // Resolve the fixture only. User-selected links must still be rejected.
+        let base = dunce::canonicalize(tmp.path()).unwrap();
+        let dir = base.join("library");
+        let path = base.join("cache.json");
         fs::create_dir_all(&dir).unwrap();
+        #[cfg(unix)]
+        {
+            let alias = base.join("linked-library");
+            std::os::unix::fs::symlink(&dir, &alias).unwrap();
+            assert_eq!(root(&alias), Err("unsafeDir"));
+        }
         let file = dir.join("笔记.md");
         fs::write(&file, "original").unwrap();
         let load = || {
