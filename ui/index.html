@@ -9,12 +9,18 @@
     <link rel="stylesheet" href="preferences.css" />
     <script defer src="preferences.js"></script>
     <script defer src="release.js"></script>
+    <link rel="stylesheet" href="models.css" />
     <script defer src="app.js"></script>
+    <script defer src="models.js"></script>
   </head>
   <body>
     <aside id="sidebar">
       <div class="brand"><img src="book.png" alt="" />DocNest</div>
-      <nav>
+      <div class="destinations" role="group" aria-label="DocNest">
+        <button id="documentsTab" aria-pressed="true" aria-controls="docSurface" data-t="documents"></button>
+        <button id="modelsTab" aria-pressed="false" aria-controls="modelSurface" data-t="models"></button>
+      </div>
+      <nav id="documentNav">
         <h3 data-t="library"></h3>
         <button id="choose"><i data-icon="folder"></i><span data-t="choose"></span></button>
         <button id="options" hidden>
@@ -22,6 +28,14 @@
         </button>
         <h3 data-t="types"></h3>
         <div id="filters"></div>
+      </nav>
+      <nav id="modelNav" hidden>
+        <label class="search">
+          <i data-icon="search"></i>
+          <input id="modelSearch" type="search" autocomplete="off" spellcheck="false" />
+        </label>
+        <h3 id="modelCount"></h3>
+        <div id="modelList" aria-labelledby="modelCount" role="group"></div>
       </nav>
       <footer><button type="button" id="openSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7m5 0h4M4 12h2m5 0h9M4 18h9m5 0h2" stroke-linecap="round"/><circle cx="13.5" cy="6" r="2.5"/><circle cx="8.5" cy="12" r="2.5"/><circle cx="15.5" cy="18" r="2.5"/></svg><span></span></button></footer>
     </aside>
@@ -31,43 +45,103 @@
           <i data-icon="sidebar"></i>
         </button>
         <h1 id="title"></h1>
+        <h1 id="modelsTitle" data-t="models" hidden></h1>
+        <div id="modelTools" hidden>
+          <button id="refreshModels"><i data-icon="refresh"></i><span data-t="refreshModels"></span></button>
+          <button id="downloadModel" class="secondary"><i data-icon="download"></i><span data-t="downloadModel"></span></button>
+          <button id="addModel" class="primary"><i data-icon="plus"></i><span data-t="addModel"></span></button>
+        </div>
         <button id="newChat" hidden data-t="newChat"></button>
         <button id="clear" hidden data-t="clear"></button>
       </header>
-      <div id="notice" hidden role="alert"></div>
-      <section id="start">
-        <img src="book.png" alt="" />
-        <h2 data-t="intro"></h2>
-        <p data-t="about"></p>
-        <button class="primary" id="open">
-          <i data-icon="folder"></i><span data-t="choose"></span>
-        </button>
-        <small data-t="privacy"></small>
-        <button id="purge" data-t="purge"></button>
-      </section>
-      <section id="workspace" hidden>
-        <form id="form">
-          <label class="search"
-            ><i data-icon="search"></i
-            ><input id="query" type="search" maxlength="240" autocomplete="off" spellcheck="false"
-          /></label>
-          <button class="secondary" id="find" type="submit" data-t="find"></button>
-          <button class="primary" id="ask" type="button">
-            <i data-icon="spark"></i><span data-t="ask"></span>
+      <div id="docSurface">
+        <div id="notice" hidden role="alert"></div>
+        <section id="start">
+          <img src="book.png" alt="" />
+          <h2 data-t="intro"></h2>
+          <p data-t="about"></p>
+          <button class="primary" id="open">
+            <i data-icon="folder"></i><span data-t="choose"></span>
           </button>
-        </form>
-        <div class="row"><span id="stats" role="status"></span><button id="folder"></button></div>
-        <div id="pager" hidden>
-          <button type="button" id="prevPage" data-t="previousPage"></button>
-          <span id="pageRange" role="status"></span>
-          <button type="button" id="nextPage" data-t="nextPage"></button>
-        </div>
-        <div id="split">
-          <section id="list"></section>
-          <section id="detail" tabindex="0"></section>
-        </div>
+          <small data-t="privacy"></small>
+          <button id="purge" data-t="purge"></button>
+        </section>
+        <section id="workspace" hidden>
+          <form id="form">
+            <label class="search"
+              ><i data-icon="search"></i
+              ><input id="query" type="search" maxlength="240" autocomplete="off" spellcheck="false"
+            /></label>
+            <button class="secondary" id="find" type="submit" data-t="find"></button>
+            <button class="primary" id="ask" type="button">
+              <i data-icon="spark"></i><span data-t="ask"></span>
+            </button>
+          </form>
+          <div class="row"><span id="stats" role="status"></span><button id="folder"></button></div>
+          <div id="pager" hidden>
+            <button type="button" id="prevPage" data-t="previousPage"></button>
+            <span id="pageRange" role="status"></span>
+            <button type="button" id="nextPage" data-t="nextPage"></button>
+          </div>
+          <div id="split">
+            <section id="list"></section>
+            <section id="detail" tabindex="0"></section>
+          </div>
+        </section>
+      </div>
+      <section id="modelSurface" aria-labelledby="modelsTitle" hidden>
+        <p id="modelStatus" role="status" hidden></p>
+        <section id="modelBody" tabindex="0" aria-labelledby="modelName">
+          <div class="modelHeading">
+            <i data-icon="cube"></i>
+            <div><h2 id="modelName"></h2><p id="modelPath"></p></div>
+          </div>
+          <div class="modelActions" id="fileActions">
+            <button id="hashModel" data-t="hashModel"></button>
+            <button id="revealModel" data-t="revealModel"></button>
+            <button id="forgetModel" data-t="forgetModel"></button>
+          </div>
+          <p id="invalidModel" class="modelWarning" data-t="invalidModel" hidden></p>
+          <dl class="metrics">
+            <div id="modelSizeRow"><dt data-t="modelSize"></dt><dd id="modelSize"></dd></div>
+            <div id="memoryRow"><dt data-t="modelMemory"></dt><dd id="modelMemory"></dd></div>
+            <div><dt data-t="gpuInfo"></dt><dd id="gpuValue"></dd></div>
+            <div id="hashRow" hidden><dt id="hashCaption"></dt><dd id="hashText"></dd></div>
+          </dl>
+          <div class="modelActions" id="defaultActions">
+            <button id="setTrial" data-t="setTrial"></button>
+            <button id="resetTrial" data-t="resetTrial"></button>
+            <button id="useForQA" data-t="useForQA"></button>
+            <button id="resetQA" data-t="resetQA"></button>
+          </div>
+          <p id="modelEngine" class="modelWarning" data-t="modelEngine" hidden></p>
+          <section id="trial">
+            <h3><label for="promptText" data-t="trialPrompt"></label></h3>
+            <textarea id="promptText" maxlength="2000" rows="2"></textarea>
+            <div class="modelActions">
+              <label for="runDevice" data-t="trialDevice"></label>
+              <select id="runDevice">
+                <option value="auto" data-t="trialAuto"></option>
+                <option value="cpu" data-t="trialCpu"></option>
+              </select>
+              <button id="testModel" class="primary" data-t="testModel"></button>
+            </div>
+            <div id="trialResult" role="status" hidden>
+              <p id="trialAnswer"></p><small id="trialStats"></small>
+            </div>
+          </section>
+        </section>
       </section>
     </main>
+    <dialog id="modelDialog" aria-labelledby="modelQuestion" aria-describedby="modelExplain modelTarget">
+      <h2 id="modelQuestion"></h2>
+      <p id="modelExplain"></p>
+      <p id="modelTarget"></p>
+      <div class="controls">
+        <button id="abortModel" class="secondary" data-t="cancel"></button>
+        <button id="confirmModel" class="primary"></button>
+      </div>
+    </dialog>
     <dialog id="sheet" aria-labelledby="caption">
       <h2 id="caption"></h2>
       <div id="setup" hidden>

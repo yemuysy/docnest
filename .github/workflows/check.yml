@@ -69,7 +69,7 @@ jobs:
           opts=(--verify-tag --title "DocNest $TAG" --generate-notes)
           if [[ "$TAG" == *-* ]];then opts+=(--prerelease);fi
           gh release create "$TAG" "${opts[@]}" --notes "## DocNest · $TAG
-          双语界面、示例截图和版本检查 / Bilingual interface, screenshots and update checks. 模型与引擎单独安装 / Install weights and runtime separately.
+          ModelHub 并入 DocNest，同一窗口完成文档问答、模型管理和试跑。 / Manage documents, models and test runs in one window. DocNest imports your ModelHub catalog. 模型与引擎单独安装 / Install weights and runtime separately.
 
           Windows x64 · [便携版 / Portable ZIP](https://github.com/$GH_REPO/releases/download/$TAG/DocNest-$TAG-windows-x64.zip)
 

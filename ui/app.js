@@ -1,6 +1,9 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const icons = {
+  cube: 'M12 2 21 7V17L12 22 3 17V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
+  plus: 'M12 4v16M4 12h16',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   tree: 'M5 4v13h5M5 8h5m0-3h10v6H10zM10 14h10v6H10z',
   right: 'M9 5l7 7-7 7',
   copy: 'M8 8h12v13H8zM4 16V4h12',
@@ -87,9 +90,10 @@ function translate() {
 function draw() {
   label($('side'), t($('sidebar').hidden ? 'show' : 'hide'));
   say('title', t(stats ? filter : 'library'));
-  $('options').hidden = $('clear').hidden = $('workspace').hidden = !stats;
+  $('options').hidden = $('workspace').hidden = !stats;
+  $('clear').hidden = !stats || !$('modelSurface').hidden;
   $('start').hidden = !!stats;
-  $('newChat').hidden=!stats||!turns.length;
+  $('newChat').hidden=!stats||!turns.length||!$('modelSurface').hidden;
   $('filters').replaceChildren();
   for (const [key, ico] of [
     ['all', 'layers'],
@@ -231,7 +235,7 @@ async function read(h, keyboard) {
     if (id !== sequence) return;
     reader = { doc, h };
     render();
-    if (keyboard) $('detail').focus({ preventScroll: true });
+    if (keyboard && !$('docSurface').hidden) $('detail').focus({ preventScroll: true });
   } catch (e) {
     notice(e);
   }
@@ -258,7 +262,7 @@ async function search(offset=0, paging=false) {
     reader=doc?{doc,h:rows[0]}:null;
     $('list').scrollTop = 0;
     draw();
-    if (paging) $('list').firstElementChild?.focus({preventScroll:true});
+    if (paging && !$('docSurface').hidden) $('list').firstElementChild?.focus({preventScroll:true});
   } catch (e) {
     if(seq===sequence){filter=shownFilter;notice(e);}
   }
@@ -407,7 +411,11 @@ $('wait').oncancel = (e) => {
 $('stop').onclick = () => {
   say('stop', t('stopping'));
   $('stop').disabled = true;
-  invoke('cancel');
+  invoke('cancel').catch(()=>{
+    say('stop',t('stop'));
+    $('stop').disabled=false;
+    say('stage',t('failed'));
+  });
 };
 $('side').onclick = () => {
   $('sidebar').hidden = !$('sidebar').hidden;
@@ -415,9 +423,12 @@ $('side').onclick = () => {
   label($('side'), t($('sidebar').hidden ? 'show' : 'hide'));
 };
 document.addEventListener('keydown', (e) => {
-  if (busy || document.querySelector('dialog[open]') || !(e.ctrlKey || e.metaKey)) return;
+  if (busy || e.isComposing || e.repeat || e.altKey || e.shiftKey ||
+      document.querySelector('dialog[open]') || !(e.ctrlKey || e.metaKey)) return;
   const k = e.key.toLowerCase();
-  if (['b', 'f', 'o', 'r', 'enter'].includes(k)) e.preventDefault();
+  if (['1', '2', 'b', 'f', 'o', 'r', 'enter'].includes(k)) e.preventDefault();
+  if (k === '1' || k === '2') return $(k==='1'?'documentsTab':'modelsTab').click();
+  if (!$('modelSurface').hidden) return window.modelShortcut(k);
   if (k === 'b') $('side').click();
   if (k === 'o') $('choose').click();
   if (stats && k === 'f') $('query').focus();
@@ -426,6 +437,7 @@ document.addEventListener('keydown', (e) => {
 });
 document.querySelectorAll('[data-icon]').forEach((n) => icon(n, n.dataset.icon));
 window.applyPrefs = key => {
+  window.modelPreference?.(key);
   if (key !== 'locale') return;
   const listTop=$('list').scrollTop, detailTop=$('detail').scrollTop;
   const expanded=$('detail').querySelector('details')?.open;

@@ -1,0 +1,283 @@
+/* Keep both task surfaces mounted so changing tabs preserves the editor and reading position. */
+#docSurface {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.destinations {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--line);
+}
+.destinations button {
+  flex: 1;
+  height: 30px;
+  color: var(--fg);
+  border-radius: 7px;
+}
+.destinations [aria-pressed="true"] {
+  background: var(--chip);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+}
+#modelNav {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#modelNav .search {
+  background: var(--body);
+  flex: none;
+  height: 34px;
+  border-radius: 10px;
+  margin: 2px;
+  padding: 0 9px;
+  font-size: 13px;
+}
+#modelSearch {
+  flex: 1;
+  outline: none;
+  border: none;
+  color: var(--fg);
+  min-width: 0;
+  background: transparent;
+}
+#modelSearch::placeholder,
+#modelPath {
+  color: var(--muted);
+}
+#modelList {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#modelList button {
+  gap: 9px;
+  padding: 10px;
+  text-align: left;
+}
+#modelList button:focus-visible {
+  outline-offset: -2px;
+}
+#modelList button span {
+  min-width: 0;
+  flex: 1;
+}
+#modelList .modelUse {
+  color: var(--accent);
+  font-weight: 500;
+}
+#modelList strong {
+  font-weight: 550;
+  font-size: 13px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#modelList small {
+  display: block;
+  white-space: normal;
+  font-size: 11.5px;
+  margin-top: 2px;
+  font-weight: 400;
+}
+#modelSurface {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+  margin-top: 17px;
+}
+#modelTools,
+.modelHeading,
+.modelActions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#refreshModels {
+  min-height: 34px;
+  padding: 0 8px;
+}
+#modelStatus {
+  margin-top: 12px;
+  max-height: 25%;
+  overflow-y: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+#modelBody {
+  flex: 1;
+  min-height: 0;
+  padding: 25px 6px 28px 2px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+#modelBody:focus-visible {
+  outline-offset: -2px;
+}
+.modelHeading {
+  flex-wrap: nowrap;
+  gap: 15px;
+}
+.modelHeading div {
+  min-width: 0;
+}
+.modelHeading i {
+  color: var(--accent);
+  background: var(--selected);
+  border-radius: 12px;
+  width: 49px;
+  height: 49px;
+}
+.modelHeading svg {
+  width: 29px;
+  height: 29px;
+  stroke-width: 1.4;
+}
+#modelPath {
+  margin-top: 3px;
+  font-size: 13px;
+  user-select: text;
+}
+.modelActions {
+  margin-top: 12px;
+  gap: 6px 15px;
+}
+.modelActions button:not(.primary) {
+  padding: 5px 3px;
+  min-height: 31px;
+}
+#modelTarget {
+  padding: 10px 13px;
+  background: var(--sub);
+  border-radius: 9px;
+  color: var(--fg);
+}
+#modelStatus.modelWarning,
+.modelWarning,
+#forgetModel {
+  color: var(--warn);
+}
+.modelWarning {
+  margin-top: 12px;
+}
+.metrics {
+  margin: 18px 0 0;
+  padding: 3px 16px;
+  background: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.metrics div {
+  display: flex;
+  align-items: baseline;
+  padding: 10px 0;
+  gap: 14px;
+  justify-content: space-between;
+}
+.metrics div + div:not([hidden]) {
+  border-top: 1px solid var(--line);
+}
+.metrics dt {
+  color: var(--muted);
+  flex-shrink: 0;
+  max-width: 48%;
+}
+.metrics dd {
+  text-align: right;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+  user-select: text;
+}
+#hashText {
+  font-family: ui-monospace, Consolas, monospace;
+}
+#trial {
+  border-top: 1px solid var(--line);
+  margin-top: 21px;
+  padding-top: 19px;
+}
+#trial h3 {
+  color: var(--fg);
+  font-size: 16px;
+  margin: 0 0 10px;
+}
+#promptText,
+#runDevice {
+  background: var(--body);
+  border: 1px solid var(--line);
+  color: inherit;
+  border-radius: 9px;
+  font: inherit;
+}
+#promptText {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  max-height: 40vh;
+  padding: 11px 13px;
+  resize: vertical;
+}
+#promptText::placeholder {
+  color: var(--muted);
+}
+#trial .modelActions {
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#runDevice {
+  padding: 7px 8px;
+  color: var(--fg);
+}
+#testModel {
+  margin-left: auto;
+}
+#trialResult {
+  margin-top: 17px;
+  user-select: text;
+}
+#trialAnswer {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  margin-bottom: 7px;
+}
+@media (max-height: 660px) {
+  aside {
+    gap: 12px;
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+  nav button {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  #modelBody {
+    padding-top: 16px;
+  }
+  #trial, .metrics {
+    margin-top: 12px;
+  }
+  #trial {
+    padding-top: 12px;
+  }
+  .metrics div {
+    padding: 7px 0;
+  }
+}
+@media (forced-colors: active) {
+  .destinations [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

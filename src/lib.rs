@@ -1,5 +1,8 @@
 pub mod cache;
+pub mod catalog;
+pub mod gpu;
 pub mod inference;
+pub mod jobs;
 pub mod model;
 pub mod ocr;
 use serde::Serialize;

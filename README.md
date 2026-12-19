@@ -20,6 +20,16 @@ App interface shown with sample data.
 
 <!-- /gallery -->
 
+## Documents and models in one window
+
+![Local model library and test run with sample data](docs/screenshots/en/models.png)
+
+Open **Models** to add trusted GGUF files, reveal the file location, compute a SHA-256 digest, view available NVIDIA metrics or run a prompt. Removing an entry keeps its file. A confirmed Qwen3 4B download uses about 2.5 GB and checks the pinned digest. Check third-party licenses before use. The runtime and model weights are separate from the app release. There is no background model server.
+
+On the first visit, DocNest imports the previous ModelHub list and test selection into its own local catalog. Original files and the Q&A selection stay in place. Keep referenced weights available, even if they are under the old data directory. If an import fails, back up both data folders and repair the named file before retrying. **Settings** lets you choose the default device for tests separately from document answers. Check this preference after switching apps. You can override it for one run. Sending a model to Q&A requires confirmation. See [storage and recovery](docs/inference.md).
+
+Press Ctrl (Command on macOS) with 1 or 2 to switch views. In Models use F to search, O to add, R to refresh and Enter to run a test, each with the same modifier. Documents retain their search and selection.
+
 ## Settings and keyboard access
 
 ![Settings window](docs/screenshots/en/settings.png)
@@ -28,7 +38,7 @@ On Windows and Linux choose **Settings…** in the sidebar or press Ctrl + comma
 
 [Offline inference and maintenance](docs/inference.md)
 
-**Optional local index** stores extracted document text in plaintext under DocNest/index-v1.json. Reauthorize the folder and enable the option again to reuse matching files by SHA-256. Rebuilding with the option off, removing the folder or clearing the saved index deletes this cache. Keep it off for sensitive documents. The last two exchanges can inform follow-ups. New chat clears the in-memory conversation. Under Settings → Local answers you can opt into an extra model pass to expand terms with synonyms before retrieval. This is keyword expansion, not vector search. A model path explicitly exported from ModelHub takes effect on the next question.
+**Optional local index** stores extracted document text in plaintext under DocNest/index-v1.json. Reauthorize the folder and enable the option again to reuse matching files by SHA-256. Rebuilding with the option off, removing the folder or clearing the saved index deletes this cache. Keep it off for sensitive documents. The last two exchanges can inform follow-ups. New chat clears the in-memory conversation. Under Settings → Local answers you can opt into an extra model pass to expand terms with synonyms before retrieval. This is keyword expansion, not vector search.
 
 ## Getting started
 

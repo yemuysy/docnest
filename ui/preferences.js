@@ -1,11 +1,9 @@
 'use strict';
 (()=>{
   const byId=id=>document.getElementById(id);
-  const docs=document.title==='DocNest';
   const native=document.body.hasAttribute('data-settings-window');
   const mac=/Mac/.test(navigator.platform)&&!!window.__TAURI__?.core;
-  const localeKey=docs?'locale':'language';
-  const zhCode=docs?'zh':'zh-CN';
+  const localeKey='locale';
   const invoke=(name,args={})=>window.__TAURI__.core.invoke(name,args);
   const panel=document.createElement(native?'section':'dialog');
   panel.id='prefsPanel';
@@ -22,12 +20,18 @@
       <h3 data-pref="runPreferences"></h3>
       <div id="prefRuntime" class="prefGroup"></div>
       <p id="prefHelp" data-pref="prefHelp"></p>
+      <h3 data-pref="trialDefaults"></h3>
+      <div class="prefGroup">
+        <div class="prefLine">
+          <label for="prefDevice" data-pref="defaultDevice"></label>
+          <select id="prefDevice"><option value="auto" data-pref="trialAuto"></option><option value="cpu" data-pref="trialCpu"></option></select>
+        </div>
+      </div>
       <div class="prefGroup" id="prefVersions"></div>
     </div>
     <div class="prefEnd"><span id="prefFeedback" role="status"></span><button type="button" class="primary" id="prefDone" data-pref="prefDone"></button></div>`;
   document.body.append(panel);
-  byId('lang').options[1].value=zhCode;
-  byId('prefRuntime').innerHTML=docs?
+  byId('prefRuntime').innerHTML=
 `<div class="prefLine prefModel">
        <div><strong id="short"></strong><small id="state"></small></div>
        <button type="button" id="model" data-pref="pick"></button>
@@ -37,11 +41,7 @@
        <button type="button" id="resetConfirm" data-pref="resetConfirm" hidden></button>
      </div>
      <div class="prefLine"><label for="cpu" data-pref="cpu"></label><input type="checkbox" role="switch" id="cpu"></div>
-     <div class="prefLine"><label for="expand" data-pref="expand"></label><input type="checkbox" role="switch" id="expand"></div>`:
-`<div class="prefLine">
-      <label for="prefDevice" data-pref="defaultDevice"></label>
-      <select id="prefDevice"><option value="auto" data-pref="auto"></option><option value="cpu" data-pref="cpu"></option></select>
-    </div>`;
+     <div class="prefLine"><label for="expand" data-pref="expand"></label><input type="checkbox" role="switch" id="expand"></div>`;
   const entry=byId('openSettings');
   let lastFocus,info,warning='',reading=0;
   const read=(key,fallback)=>{
@@ -55,7 +55,6 @@
     byId('prefFeedback').textContent=key?tr(key):'';
   };
   function showModel(){
-    if(!docs)return;
     const title=info?.path||'';
     byId('short').textContent=title.split(/[\\/]/).pop()||tr('model');
     byId('short').title=title;
@@ -63,7 +62,6 @@
     byId('resetLine').hidden=!info?.custom;
   }
   async function reloadModel(reset){
-    if(!docs)return;
     const id=++reading;
     byId('model').disabled=byId('default').disabled=true;
     byId('resetConfirm').hidden=true;
@@ -71,7 +69,14 @@
       const data=reset===undefined?await invoke('settings'):await invoke('change',{reset});
       if(id!==reading)return;
       info=data;showModel();
-      if(reset!==undefined)notice('');
+      if(reset!==undefined){
+        notice('');
+        if(!native)window.modelPreferencesChanged?.();
+        else {
+          try { localStorage.setItem('modelSelectionRevision',String(Date.now())); }
+          catch { notice('storageFail'); }
+        }
+      }
     }catch(e){if(id===reading)notice(Object.hasOwn(messages,e)?e:'config');}
     finally{if(id===reading)byId('model').disabled=byId('default').disabled=false;}
   }
@@ -87,7 +92,7 @@
     showModel();
     if(!native&&changed)window.applyPrefs?.(changed);
   }
-  const controls=docs?[[localeKey,'lang'],['cpu','cpu'],['expand','expand']]:[[localeKey,'lang'],['testDevice','prefDevice']];
+  const controls=[[localeKey,'lang'],['cpu','cpu'],['expand','expand'],['testDevice','prefDevice']];
   function restore(key,id) {
     const el=byId(id);
     if(el.type==='checkbox')el.checked=read(key,'false')==='true';
@@ -109,7 +114,7 @@
       warning='';apply(key);
     };
   }
-  if(docs){
+  {
     byId('model').onclick=()=>reloadModel(false);
     byId('default').onclick=()=>{
       byId('resetConfirm').hidden=false;
@@ -117,10 +122,11 @@
     };
     byId('resetConfirm').onclick=()=>reloadModel(true);
   }
+  window.reloadAnswerModel=reloadModel;
   function open(){
-    if(native||document.querySelector('dialog[open]'))return;
+    if(native||document.querySelector('dialog[open]')||byId('sidebar')?.inert)return;
     lastFocus=document.activeElement;
-    if(docs)byId('resetConfirm').hidden=true;
+    byId('resetConfirm').hidden=true;
     panel.showModal();panel.querySelector('.prefList').scrollTop=0;
     byId('lang').focus();reloadModel();
   }
@@ -134,7 +140,7 @@
     window.showLocalSettings=open;
     entry.onclick=open;
     panel.onclose=()=>{
-      const focus=lastFocus?.isConnected?lastFocus:byId(lastFocus?.id)||byId(docs?'query':'search');
+      const focus=lastFocus?.isConnected?lastFocus:byId(lastFocus?.id)||byId('query');
       if(focus?.offsetWidth&&focus!==document.body)focus.focus({preventScroll:true});
       else entry.focus({preventScroll:true});
       lastFocus=null;
@@ -147,6 +153,10 @@
   });
   window.addEventListener('languagechange',()=>{if(byId('lang').value==='auto')apply(localeKey);});
   window.addEventListener('storage',e=>{
+    if(e.key==='modelSelectionRevision'){
+      if(native)reloadModel();
+      else window.modelPreferencesChanged?.();
+    }
     const pair=controls.find(([key])=>key===e.key);
     if(pair){
       restore(...pair);

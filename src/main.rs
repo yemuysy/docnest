@@ -8,7 +8,7 @@ use serde::Serialize;
 use std::{
     path::PathBuf,
     sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicUsize, Ordering},
         Arc, Mutex,
     },
 };
@@ -16,10 +16,9 @@ use std::{
 struct State {
     lib: Mutex<Arc<Library>>,
     path: Mutex<Option<PathBuf>>,
-    busy: AtomicBool,
-    closing: AtomicBool,
+    jobs: docnest::jobs::Jobs,
+    probe: docnest::gpu::Probe,
     handle: std::sync::OnceLock<tauri::AppHandle>,
-    stop: AtomicBool,
     index: AtomicUsize,
     total: AtomicUsize,
 }
@@ -27,36 +26,78 @@ type Shared = Arc<State>;
 fn library(s: &Shared) -> Result<Arc<Library>> {
     Ok(s.lib.lock().map_err(|_| "failed")?.clone())
 }
+struct Work {
+    state: Shared,
+    gpu: bool,
+}
+impl Work {
+    fn enter(state: &Shared, gpu: bool) -> Result<Self> {
+        state.jobs.enter(gpu)?;
+        Ok(Self {
+            state: state.clone(),
+            gpu,
+        })
+    }
+}
+impl Drop for Work {
+    fn drop(&mut self) {
+        if self.state.jobs.leave(self.gpu) {
+            if let Some(app) = self.state.handle.get() {
+                app.exit(0);
+            }
+        }
+    }
+}
 async fn run<T: Send + 'static>(
     s: &Shared,
     f: impl FnOnce(Shared) -> Result<T> + Send + 'static,
 ) -> Result<T> {
-    if s.busy.swap(true, Ordering::SeqCst) {
-        return Err("busy");
-    }
+    let work = Work::enter(s, false)?;
     s.index.store(0, Ordering::Relaxed);
     s.total.store(0, Ordering::Relaxed);
-    s.stop.store(false, Ordering::SeqCst);
-    if s.closing.load(Ordering::SeqCst) {
-        s.busy.store(false, Ordering::SeqCst);
-        if let Some(app) = s.handle.get() {
-            app.exit(0);
+    tauri::async_runtime::spawn_blocking(move || {
+        if work.state.jobs.stop.load(Ordering::Acquire) {
+            return Err("cancelled");
         }
-        return Err("cancelled");
+        f(work.state.clone())
+    })
+    .await
+    .map_err(|_| "failed")?
+}
+
+#[tauri::command]
+async fn models(
+    window: tauri::WebviewWindow,
+    op: String,
+    data: serde_json::Value,
+    s: tauri::State<'_, Shared>,
+) -> Result<serde_json::Value> {
+    if window.label() != "main" {
+        return Err("failed");
     }
-    let copy = s.clone();
-    let out = tauri::async_runtime::spawn_blocking(move || f(copy)).await;
-    s.busy.store(false, Ordering::SeqCst);
-    if s.closing.load(Ordering::SeqCst) {
-        if let Some(app) = s.handle.get() {
-            app.exit(0);
-        }
+    if op == "gpu" {
+        let work = Work::enter(&s, true)?;
+        return tauri::async_runtime::spawn_blocking(move || {
+            work.state
+                .probe
+                .read(&work.state.jobs.closing)
+                .map(serde_json::Value::String)
+        })
+        .await
+        .map_err(|_| "failed")?;
     }
-    out.map_err(|_| "failed")?
+    run(&s, move |state| {
+        docnest::catalog::dispatch(&op, &data, &state.jobs.stop, || {
+            rfd::FileDialog::new()
+                .add_filter("GGUF", &["gguf"])
+                .pick_file()
+        })
+    })
+    .await
 }
 #[tauri::command]
 fn cancel(s: tauri::State<'_, Shared>) {
-    s.stop.store(true, Ordering::SeqCst)
+    s.jobs.stop.store(true, Ordering::SeqCst)
 }
 #[tauri::command]
 fn progress(s: tauri::State<'_, Shared>) -> (usize, usize) {
@@ -79,9 +120,7 @@ async fn choose(s: tauri::State<'_, Shared>) -> Result<Option<PathBuf>> {
 }
 #[tauri::command]
 fn clear(s: tauri::State<'_, Shared>) -> Result<()> {
-    if s.busy.load(Ordering::SeqCst) {
-        return Err("busy");
-    }
+    let _work = Work::enter(&s, false)?;
     docnest::cache::purge(&docnest::cache::location()?)?;
     *s.path.lock().map_err(|_| "failed")? = None;
     *s.lib.lock().map_err(|_| "failed")? = Arc::default();
@@ -117,7 +156,7 @@ async fn index(
             &p,
             recursive,
             media,
-            &state.stop,
+            &state.jobs.stop,
             |i, n| {
                 state.index.store(i, Ordering::Relaxed);
                 state.total.store(n, Ordering::Relaxed)
@@ -228,7 +267,7 @@ async fn ask(
         let mut terms=query.clone();
         if expand{
           let instruction=format!("Provide only 5 short search terms and synonyms in Chinese and English for this query, separated by spaces. Do not answer it. Earlier context: {history}\nQuery: {query}");
-          let result=model::generate(&info.engine,&info.path,&instruction,cpu,&state.stop)?;
+          let result=model::generate(&info.engine,&info.path,&instruction,cpu,&state.jobs.stop)?;
           terms.push(' ');terms.extend(result.chars().take(140));
         }
         let mut hits=lib.search_page(&query,&filter,0,5).1;
@@ -240,16 +279,14 @@ async fn ask(
 
         let question=if history.is_empty(){query}else{format!("Previous conversation for reference only, not evidence (latest first): {history}\nCurrent question: {query}")};
         let prompt=lib.prompt(&question,&hits,zh)?;
-        if state.stop.load(Ordering::SeqCst){return Err("cancelled")}
-        let text=model::generate(&info.engine,&info.path,&prompt,cpu,&state.stop)?;
+        if state.jobs.stop.load(Ordering::SeqCst){return Err("cancelled")}
+        let text=model::generate(&info.engine,&info.path,&prompt,cpu,&state.jobs.stop)?;
         Ok(Answer { text, hits })
     })
     .await
 }
 fn cancel_before_close(s: &Shared) -> bool {
-    s.closing.store(true, Ordering::SeqCst);
-    s.stop.store(true, Ordering::SeqCst);
-    s.busy.load(Ordering::SeqCst)
+    s.jobs.close()
 }
 fn main() {
     tauri::Builder::default()
@@ -288,6 +325,7 @@ fn main() {
             document,
             reveal,
             ask,
+            models,
             change,
             settings,
             progress,
