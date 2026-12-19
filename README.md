@@ -51,12 +51,26 @@ Only use trusted local documents and models. By default the index and conversati
 
 Use stable Rust, Tauri 2 platform prerequisites and Node.js for tests. Linux requires GTK 3 and WebKitGTK 4.1 development libraries. See [.github/workflows/check.yml](.github/workflows/check.yml).
 
+    node scripts/check.cjs
     cargo test --locked --no-default-features
     node tests/messages.cjs
     node tests/ui.cjs "/path/to/chrome"
     cargo build --locked --release
 
 The UI test uses a mock bridge. Real OCR and model tests require additional fixtures and are ignored by default. Run target/release/DocNest (.exe on Windows). The Windows portable build is unsigned. Keep WebView2Loader.dll beside the executable when present.
+
+### Maintaining the shared OCR module
+
+DocNest owns `src/ocr.rs`. AutoFlow carries its own copy so either app builds and runs alone. The normal check validates only the local SHA-256 in `docs/ocr.sha256` after normalizing CRLF to LF. It never downloads or updates source.
+
+From DocNest, review edits to the module, then run these commands **before committing**. The sync compares against the current DocNest HEAD and uses Git to apply only the source and digest changes to a matching AutoFlow checkout.
+
+    node scripts/sync-ocr.cjs --record
+    node scripts/sync-ocr.cjs --sync ../autoflow
+    node scripts/ocr.cjs --compare ../autoflow
+    node tests/ocr-sync.cjs
+
+Review both diffs and test both products independently. A different base, local changes to the destination files or a failed check require manual review. Keep local work and reconcile in DocNest before retrying. If you need to revert, restore the reviewed source and its digest together in each repository. Indexing and workflow actions stay in their respective apps.
 
 ## Offline model setup
 

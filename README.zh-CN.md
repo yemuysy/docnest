@@ -51,12 +51,26 @@ Windows 和 Linux 在侧栏选择“设置…”或按 Ctrl + ,。macOS 使用�
 
 使用稳定版 Rust、Tauri 2 的平台依赖和用于测试的 Node.js。Linux 需要 GTK 3、WebKitGTK 4.1 的开发库。参考 [.github/workflows/check.yml](.github/workflows/check.yml)。
 
+    node scripts/check.cjs
     cargo test --locked --no-default-features
     node tests/messages.cjs
     node tests/ui.cjs "/path/to/chrome"
     cargo build --locked --release
 
 界面测试使用模拟接口。真实 OCR 和问答测试需要额外样本，默认跳过。运行 target/release/DocNest（Windows 带 .exe 后缀）。Windows 便携版未签名。如有 WebView2Loader.dll，请和程序放在一起。
+
+### 维护共用 OCR 模块
+
+在 DocNest 的 `src/ocr.rs` 维护原稿。AutoFlow 随源码保留副本，两款应用都能独立构建和运行。常规检查统一 CRLF 与 LF 后，只校验本地 `docs/ocr.sha256` 中的 SHA-256，不下载或改写源码。
+
+修改并审查识别模块后，在 DocNest **提交前**依次执行下列命令。同步以当前 DocNest HEAD 为基准，用 Git 仅将源码和摘要的改动应用到版本匹配的 AutoFlow 工作区。
+
+    node scripts/sync-ocr.cjs --record
+    node scripts/sync-ocr.cjs --sync ../autoflow
+    node scripts/ocr.cjs --compare ../autoflow
+    node tests/ocr-sync.cjs
+
+复核两仓差异并分别测试。基线不同、目标文件已有修改或检查失败时，先保留本地工作，在 DocNest 核对合并后再重试。需要回退时分别在两仓恢复经过审查的同一版源码和摘要。索引与流程动作仍由各自应用处理。
 
 ## 离线模型配置
 

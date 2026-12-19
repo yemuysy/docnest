@@ -1,4 +1,5 @@
 const fs=require('node:fs'), assert=require('node:assert/strict'),vm=require('node:vm');
+require('./ocr.cjs').check();
 require('./inference.cjs');
 const {Script}=require('node:vm');
 for(const entry of ['preferences','release','app','messages']) new Script(fs.readFileSync('ui/'+entry+'.js','utf8'));
