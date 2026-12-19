@@ -128,8 +128,47 @@ struct Catalog {
     items: Vec<PathBuf>,
     trial: Option<PathBuf>,
 }
+// Windows may spell the executable directory differently from the saved path.
+// Case folding finds candidates only. Distinct files in case-sensitive directories
+// must remain distinct, and untrusted or unavailable paths are never dereferenced.
+#[cfg(windows)]
+fn candidate_key(path: &Path) -> String {
+    path.to_string_lossy().replace('/', "\\").to_lowercase()
+}
+fn same_model(a: &Path, b: &Path) -> bool {
+    if a == b {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        candidate_key(a) == candidate_key(b)
+            && model::local_model_path(a)
+            && model::local_model_path(b)
+            && present(a, "badModel") == Ok(true)
+            && present(b, "badModel") == Ok(true)
+            && same_file::is_same_file(a, b).unwrap_or(false)
+    }
+    #[cfg(not(windows))]
+    false
+}
+fn dedup(items: &mut Vec<PathBuf>) {
+    let mut exact = HashSet::new();
+    items.retain(|p| exact.insert(p.clone()));
+    #[cfg(windows)]
+    {
+        let mut groups = std::collections::HashMap::<String, Vec<PathBuf>>::new();
+        items.retain(|p| {
+            let paths = groups.entry(candidate_key(p)).or_default();
+            if paths.iter().any(|other| same_model(other, p)) {
+                return false;
+            }
+            paths.push(p.clone());
+            true
+        });
+    }
+}
 fn append(items: &mut Vec<PathBuf>, path: &Path) {
-    if !items.iter().any(|p| p == path) {
+    if !items.iter().any(|p| same_model(p, path)) {
         items.push(path.to_owned())
     }
 }
@@ -169,8 +208,7 @@ impl Catalog {
             trial: read_json(&old.join("model.json"), LEGACY)?.flatten(),
         };
         data.validate(LEGACY)?;
-        let mut unique = HashSet::new();
-        data.items.retain(|p| unique.insert(p.clone()));
+        dedup(&mut data.items);
         if let Some(p) = &data.trial {
             append(&mut data.items, p)
         }
@@ -230,6 +268,7 @@ impl<'a> Inventory<'a> {
         let base = qa.engine.parent().and_then(Path::parent).ok_or("config")?;
         let bundled = base.join("models").join(NAME);
         let mut entries = catalog.items.clone();
+        dedup(&mut entries);
         if model::valid(&bundled) {
             append(&mut entries, &bundled)
         }
@@ -251,9 +290,9 @@ impl<'a> Inventory<'a> {
         self.catalog.trial.as_deref().unwrap_or(&self.bundled)
     }
     fn pinned(&self, path: &Path) -> bool {
-        path == self.selected()
-            || path == self.qa.path
-            || (path == self.bundled && model::valid(path))
+        same_model(path, self.selected())
+            || same_model(path, &self.qa.path)
+            || (same_model(path, &self.bundled) && model::valid(path))
     }
     fn list(&self, stop: &AtomicBool) -> Result<Value> {
         let mut rows = Vec::with_capacity(self.entries.len());
@@ -267,7 +306,7 @@ impl<'a> Inventory<'a> {
             };
             rows.push(json!({
                 "id":id,"name":p.file_name().unwrap_or_default().to_string_lossy(),
-                "path":p,"current":p==self.selected(),"qa":p==&self.qa.path,
+                "path":p,"current":same_model(p,self.selected()),"qa":same_model(p,&self.qa.path),
                 "preset":self.pinned(p),"size":size,"valid":usable
             }));
         }
@@ -334,7 +373,7 @@ impl<'a> Inventory<'a> {
                     if self.pinned(&p) {
                         return Err("preset");
                     }
-                    self.catalog.items.retain(|v| v != &p);
+                    self.catalog.items.retain(|v| !same_model(v, &p));
                 } else {
                     if !model::valid(&p) {
                         return Err("badModel");
@@ -503,6 +542,52 @@ mod tests {
         assert_eq!(f.list()["qaCustom"], false);
         assert_eq!(fs::read(f.catalog()).unwrap(), saved);
         assert!(qa.is_file());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn matching_case_alias_is_one_pinned_row_even_with_an_existing_catalog() {
+        let f = Fixture::new();
+        let path = f.file(&format!("app/models/{NAME}"), b"GGUFdemo");
+        let alias = f.root.join("APP").join("Models").join(NAME);
+        if !alias.exists() {
+            // Case-sensitive volumes have no alias at this spelling.
+            assert!(!same_model(&path, &alias));
+            return;
+        }
+        let old = f.file(
+            "ModelHub/settings.json",
+            json!([alias, path]).to_string().as_bytes(),
+        );
+        let result = f.list();
+        assert_eq!(result["items"].as_array().unwrap().len(), 1);
+        let row = &result["items"][0];
+        assert_eq!(row["current"], true);
+        assert_eq!(row["qa"], true);
+        assert_eq!(row["preset"], true);
+        assert_eq!(f.act("forget", row, None), Err("preset"));
+        assert_eq!(Catalog::read(&f.catalog()).unwrap().unwrap().items.len(), 1);
+        let data = json!({"version":1,"items":[alias,path],"trial":alias});
+        fs::write(f.catalog(), data.to_string()).unwrap();
+        assert_eq!(f.list()["items"].as_array().unwrap().len(), 1);
+        assert_eq!(fs::read_to_string(f.catalog()).unwrap(), data.to_string());
+        assert!(path.is_file() && old.exists());
+    }
+
+    #[test]
+    fn distinct_models_and_unavailable_paths_survive_deduplication() {
+        let f = Fixture::new();
+        let a = f.file("one/model.gguf", b"GGUFa");
+        let b = f.file("two/model.gguf", b"GGUFb");
+        let mut v = vec![
+            a.clone(),
+            a,
+            b,
+            f.root.join("MISSING.gguf"),
+            f.root.join("missing.gguf"),
+        ];
+        dedup(&mut v);
+        assert_eq!(v.len(), 4);
     }
 
     #[test]
