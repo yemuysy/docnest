@@ -1,13 +1,22 @@
 use super::*;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-#[derive(Default, serde::Serialize, serde::Deserialize)]
-pub struct Cache {
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct Cache<T = Doc> {
     root: PathBuf,
     media: bool,
-    docs: HashMap<String, Doc>,
+    docs: HashMap<String, T>,
 }
-fn fingerprint(root: &Path, path: &Path) -> Option<String> {
+impl<T> Default for Cache<T> {
+    fn default() -> Self {
+        Self {
+            root: PathBuf::new(),
+            media: false,
+            docs: HashMap::new(),
+        }
+    }
+}
+fn fingerprint(root: &Path, path: &Path, stop: &AtomicBool) -> Option<String> {
     let meta = path.symlink_metadata().ok()?;
     if !meta.is_file() || meta.len() > 32 * 1024 * 1024 || !clean_path(path) {
         return None;
@@ -40,6 +49,9 @@ fn fingerprint(root: &Path, path: &Path) -> Option<String> {
     let mut buf = [0; 32768];
     let mut total = 0;
     loop {
+        if stop.load(Ordering::Acquire) {
+            return None;
+        }
         let n = file.read(&mut buf).ok()?;
         if n == 0 {
             break;
@@ -78,18 +90,61 @@ impl Cache {
                 docs: HashMap::new(),
             })
     }
+}
+impl<T: serde::Serialize> Cache<T> {
     pub fn save(&self, p: &Path) -> Result<()> {
+        self.save_until(p, &AtomicBool::new(false))
+    }
+    fn save_until(&self, p: &Path, stop: &AtomicBool) -> Result<()> {
+        if stop.load(Ordering::Acquire) {
+            return Err("cancelled");
+        }
         let d = p.parent().ok_or("config")?;
         fs::create_dir_all(d).map_err(|_| "cacheError")?;
         let mut f = tempfile::NamedTempFile::new_in(d).map_err(|_| "cacheError")?;
         {
             use std::io::Write;
-            let mut writer = std::io::BufWriter::new(&mut f);
-            serde_json::to_writer(&mut writer, self).map_err(|_| "cacheError")?;
-            writer.flush().map_err(|_| "cacheError")?;
+            let mut writer = std::io::BufWriter::new(CheckedWriter {
+                target: &mut f,
+                stop,
+            });
+            // Keep the old snapshot until all borrowed documents have serialized.
+            // Check cancellation between records without flushing each passage.
+            serde_json::to_writer(&mut writer, self).map_err(|_| {
+                if stop.load(Ordering::Acquire) {
+                    "cancelled"
+                } else {
+                    "cacheError"
+                }
+            })?;
+            writer.flush().map_err(|_| {
+                if stop.load(Ordering::Acquire) {
+                    "cancelled"
+                } else {
+                    "cacheError"
+                }
+            })?;
+            if stop.load(Ordering::Acquire) {
+                return Err("cancelled");
+            }
         }
         f.persist(p).map_err(|_| "cacheError")?;
         Ok(())
+    }
+}
+struct CheckedWriter<'a, W> {
+    target: W,
+    stop: &'a AtomicBool,
+}
+impl<W: std::io::Write> std::io::Write for CheckedWriter<'_, W> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        if self.stop.load(Ordering::Acquire) {
+            return Err(std::io::Error::other("cancelled"));
+        }
+        self.target.write(bytes)
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.target.flush()
     }
 }
 pub fn scan_cached(
@@ -111,7 +166,10 @@ pub fn scan_cached(
     };
     let mut keys = HashMap::new();
     let lib = scan_inner(&dir, recursive, stop, progress, |p| {
-        let key = cache.and_then(|_| fingerprint(&dir, p));
+        let key = cache.and_then(|_| fingerprint(&dir, p, stop));
+        if stop.load(Ordering::Acquire) {
+            return None;
+        }
         let cached = key
             .as_ref()
             .and_then(|key| prior.docs.remove(key))
@@ -130,13 +188,14 @@ pub fn scan_cached(
         }
         Some(doc)
     })?;
+    drop(prior);
     if let Some(path) = cache {
         for doc in &lib.docs {
             if let Some(key) = keys.remove(&dir.join(&doc.name)) {
-                next.docs.insert(key, doc.clone());
+                next.docs.insert(key, doc);
             }
         }
-        next.save(path)?;
+        next.save_until(path, stop)?;
     }
     Ok(lib)
 }
@@ -173,7 +232,19 @@ mod tests {
         };
         assert_eq!(load().docs.len(), 1);
         assert_eq!(load().docs[0].passages[0].text, "original");
+        let intact = fs::read(&path).unwrap();
         fs::write(&file, "modified").unwrap();
+        let stop = AtomicBool::new(false);
+        let result = scan_cached(
+            &dir,
+            false,
+            false,
+            &stop,
+            |_, _| stop.store(true, Ordering::Release),
+            Some(&path),
+        );
+        assert!(matches!(result, Err("cancelled")));
+        assert_eq!(fs::read(&path).unwrap(), intact);
         assert_eq!(load().docs[0].passages[0].text, "modified");
         fs::remove_file(file).unwrap();
         assert!(load().docs.is_empty());

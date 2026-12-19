@@ -20,7 +20,15 @@ App interface shown with sample data.
 
 <!-- /gallery -->
 
-**Optional local index** stores extracted document text in plaintext under DocNest/index-v1.json. Reauthorize the folder and enable the option again to reuse matching files by SHA-256. Rebuilding with the option off, removing the folder or clearing the saved index deletes this cache. Keep it off for sensitive documents. The last two exchanges can inform follow-ups. New chat clears the in-memory conversation. Under Local model you can opt into an extra model pass to expand terms with synonyms before retrieval. This is keyword expansion, not vector search. ModelHub changes apply on the next question.
+## Settings and keyboard access
+
+![Settings window](docs/screenshots/en/settings.png)
+
+On Windows and Linux choose **Settings…** in the sidebar or press Ctrl + comma. On macOS use the app menu or Command + comma. Follow the system language or select English or Simplified Chinese. Changes are saved immediately. Press Esc to return to your work. Under **Local answers**, choose a trusted GGUF model, confirm a path reset, choose CPU mode or enable query expansion. Search returns up to 50 results per page. You still choose the folder, recursion, OCR and plaintext storage when indexing.
+
+[Offline inference and maintenance](docs/inference.md)
+
+**Optional local index** stores extracted document text in plaintext under DocNest/index-v1.json. Reauthorize the folder and enable the option again to reuse matching files by SHA-256. Rebuilding with the option off, removing the folder or clearing the saved index deletes this cache. Keep it off for sensitive documents. The last two exchanges can inform follow-ups. New chat clears the in-memory conversation. Under Settings → Local answers you can opt into an extra model pass to expand terms with synonyms before retrieval. This is keyword expansion, not vector search. A model path explicitly exported from ModelHub takes effect on the next question.
 
 ## Getting started
 
@@ -28,7 +36,7 @@ App interface shown with sample data.
 2. **Choose folder** opens the native picker. The default scope is the top level only. Enable subfolders and image/PDF reading separately. Confirm **Build index**. Choosing another folder replaces the current index after a successful scan.
 3. Use **Search** for exact phrases or keywords. Choose a result to read the matching passage. **Show folder** opens the parent directory. **Reindex** refreshes a snapshot after changes.
 4. Enter a question containing words from the files and choose **Ask**. The app selects up to five matching documents, takes the highest-scoring passage plus nearby text from each and submits those excerpts to the local model through standard input. Retrieval uses word and Chinese character-pair matching. By default, no matching text means no model call. Click a source below the answer to inspect the text. Always verify OCR, answers and reference numbers.
-5. **Local model** lets you choose a compatible GGUF chat model, restore the default or enable CPU mode. This keeps the current index. For split models keep all parts together and choose the first. The runtime must support the architecture and chat template. File header validation alone does not establish compatibility.
+5. **Settings… → Local answers** lets you choose a compatible GGUF chat model, restore the default or enable CPU mode. This keeps the current index. For split models keep all parts together and choose the first. The runtime must support the architecture and chat template. File header validation alone does not establish compatibility.
 6. **Remove folder** clears the session without changing the originals. Reopen the folder after restarting. Ctrl (Command on macOS) with O opens the picker, F focuses search, Enter with Ctrl or Command asks a question, R opens reindex options and B toggles the sidebar. Escape cancels the active dialog or stops processing.
 
 ## Scope and privacy
@@ -58,7 +66,7 @@ DocNest source is MIT licensed. Runtime libraries, models and system components 
 
 ## Updates and recovery
 
-Open **Version & updates** in the sidebar to check stable releases on demand. The Windows x64 portable updater checks the archive against the SHA-256 digest published by GitHub. The digest is not a code signature. Finish active tasks, close the app, check the destination and type YES to replace the executable. Extract a full release separately when dependencies change.
+Open **Settings… → Version & updates** to check stable releases on demand. The Windows x64 portable updater checks the archive against the SHA-256 digest published by GitHub. The digest is not a code signature. Finish active tasks, close the app, check the destination and type YES to replace the executable. Extract a full release separately when dependencies change.
 
 The previous executable is kept under Versions. Select Restore previous in the version dialog. If startup fails, exit all instances, save the current executable separately and copy the desired version back under its original filename. Rollback covers the main binary only. User files and settings are separate. No rollback exists on a fresh install.
 

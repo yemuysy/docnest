@@ -54,7 +54,8 @@ window.__TAURI__ = {
           scans++;
           return { count: 4, skipped: 0, limit: false };
         case 'search':
-          return docs.filter((d) => args.filter === 'all' || args.filter === d.kind);
+          const matches=docs.filter((d) => args.filter === 'all' || args.filter === d.kind);
+          return {total:matches.length,items:matches.slice(args.offset,args.offset+50)};
         case 'ask':
           if (args.query === 'missing') throw 'noMatch';
           return {
@@ -122,11 +123,13 @@ window.addEventListener('load', async () => {
     assert(g('list').children.length === 1, 'pdf');
     g('filters').children[0].click();
     await step();
+    await click('openSettings');
     await click('model');
-    await click('yes');
     assert(custom && g('short').textContent === 'Example.gguf', 'switch model');
-    await click('model');
     await click('default');
+    assert(custom, 'confirm before reset');
+    await click('resetConfirm');
+    await click('prefDone');
     assert(!custom && scans === 1, 'reset model');
     query('missing');
     await click('ask');
@@ -148,7 +151,7 @@ window.addEventListener('load', async () => {
       g('list').firstElementChild.click();
       await step();
     }
-    if (location.hash.includes('settings')) await click('model');
+    if (location.hash.includes('settings')) await click('openSettings');
     if (!location.hash.includes('-')) {
       await click('clear');
       await click('yes');

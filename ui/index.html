@@ -6,6 +6,9 @@
     <title>DocNest</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="messages.js"></script>
+    <link rel="stylesheet" href="preferences.css" />
+    <script defer src="preferences.js"></script>
+    <script defer src="release.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -20,18 +23,7 @@
         <h3 data-t="types"></h3>
         <div id="filters"></div>
       </nav>
-      <footer>
-        <button id="model">
-          <i data-icon="spark"></i><span><b data-t="model"></b><small id="short"></small></span
-          ><i data-icon="right"></i>
-        </button>
-        <label for="lang"><i data-icon="globe"></i><span data-t="language"></span></label>
-        <select id="lang">
-          <option value="auto" data-t="auto"></option>
-          <option value="zh">简体中文</option>
-          <option value="en">English</option>
-        </select>
-      </footer>
+      <footer><button type="button" id="openSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7m5 0h4M4 12h2m5 0h9M4 18h9m5 0h2" stroke-linecap="round"/><circle cx="13.5" cy="6" r="2.5"/><circle cx="8.5" cy="12" r="2.5"/><circle cx="15.5" cy="18" r="2.5"/></svg><span></span></button></footer>
     </aside>
     <main>
       <header>
@@ -65,6 +57,11 @@
           </button>
         </form>
         <div class="row"><span id="stats" role="status"></span><button id="folder"></button></div>
+        <div id="pager" hidden>
+          <button type="button" id="prevPage" data-t="previousPage"></button>
+          <span id="pageRange" role="status"></span>
+          <button type="button" id="nextPage" data-t="nextPage"></button>
+        </div>
         <div id="split">
           <section id="list"></section>
           <section id="detail" tabindex="0"></section>
@@ -79,14 +76,6 @@
         <label><input id="persist" type="checkbox" /><span data-t="persist"></span></label>
         <label><input id="media" type="checkbox" /><span data-t="media"></span></label>
         <p data-t="limits"></p>
-      </div>
-      <div id="prefs" hidden>
-        <p id="modelpath"></p>
-        <strong id="state"></strong>
-        <p data-t="help"></p>
-        <label><input id="expand" type="checkbox" /><span data-t="expand"></span></label>
-        <label><input id="cpu" type="checkbox" /><span data-t="cpu"></span></label>
-        <button id="default" data-t="restore"></button>
       </div>
       <p id="explain"></p>
       <div class="controls">

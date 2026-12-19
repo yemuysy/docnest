@@ -39,7 +39,8 @@ Object.assign(icons, {
   image: 'M3 4h18v16H3zM3 17l6-6 6 6 3-3 3 3M15 8h1v1h-1z',
   pdf: 'M5 3h9l5 5v13H5zM14 3v6h5M8 14h8m-8 3h5',
 });
-let turns=[];
+const pageSize = 50;
+let turns=[], matchCount=0, pageOffset=0, shownQuery='', shownFilter='all';
 let lang = 0,
   root = '',
   pending = '',
@@ -110,18 +111,20 @@ function draw() {
     b.append(icon(el('i'), ico), el('span', t(key)));
     $('filters').append(b);
   }
-  say('short', info?.ready ? (info.custom ? file(info.path) : 'Qwen3 4B · Q4') : t('unavailable'));
-  $('short').title = info?.path || t('unavailable');
   if (!stats) {
     $('detail').replaceChildren();
     $('list').replaceChildren();
     return;
   }
+  $('pager').hidden=!!answer || matchCount<=pageSize;
+  $('prevPage').disabled=pageOffset===0;
+  $('nextPage').disabled=pageOffset+hits.length>=matchCount;
+  say('pageRange', t('pageRange',{start:pageOffset+1,end:pageOffset+hits.length,total:matchCount}));
   say('folder', root);
   $('folder').title = root;
   say(
     'stats',
-    t('stats', { n: hits.length, total: stats.count, skip: stats.skipped }) +
+    t('stats', { n: matchCount, total: stats.count, skip: stats.skipped }) +
       (stats.limit ? ' · ' + t('limited') : ''),
   );
   $('ask').disabled = !$('query').value.trim() || !stats.count;
@@ -233,28 +236,40 @@ async function read(h, keyboard) {
     notice(e);
   }
 }
-async function search() {
+async function search(offset=0, paging=false) {
   if (busy || !stats) return;
   const seq = ++sequence;
+  const query = paging ? shownQuery : $('query').value.trim();
+  const requestedFilter = paging ? shownFilter : filter;
   notice();
-  answer = reader = null;
   try {
-    const rows = await invoke('search', { query: $('query').value.trim(), filter });
+    const result = await invoke('search', { query, filter:requestedFilter, offset });
     if (seq !== sequence) return;
-    hits = rows;
+    const rows = result.items;
+    if (!rows.length && offset>0) return search();
+    const doc=rows.length?await invoke('document', { id:rows[0].id }):null;
+    if (seq !== sequence) return;
+    shownQuery=query;
+    shownFilter=filter=requestedFilter;
+    pageOffset=offset;
+    matchCount=result.total;
+    hits=rows;
+    answer=null;
+    reader=doc?{doc,h:rows[0]}:null;
     $('list').scrollTop = 0;
-    if (rows.length) {
-      const doc = await invoke('document', { id: rows[0].id });
-      if (seq !== sequence) return;
-      reader = { doc, h: rows[0] };
-    }
     draw();
+    if (paging) $('list').firstElementChild?.focus({preventScroll:true});
   } catch (e) {
-    if (seq === sequence) notice(e);
+    if(seq===sequence){filter=shownFilter;notice(e);}
   }
 }
+$('prevPage').onclick=()=>search(Math.max(0,pageOffset-pageSize),true);
+$('nextPage').onclick=()=>search(pageOffset+pageSize,true);
 function reset() {
   turns=[];
+  matchCount=pageOffset=0;
+  shownQuery='';
+  shownFilter='all';
   hits = [];
   answer = reader = null;
   filter = 'all';
@@ -301,10 +316,10 @@ async function run(stage, fn) {
   }
 }
 function sheet(kind, action, fn) {
-  for (const id of ['setup', 'prefs']) $(id).hidden = id !== kind;
-  say('caption', t(kind === 'setup' ? 'index' : kind === 'prefs' ? 'model' : 'clear'));
+  $('setup').hidden=kind!=='setup';
+  say('caption', t(kind === 'setup' ? 'index' : 'clear'));
   say('yes', t(action));
-  say('cancel', t(kind === 'prefs' ? 'close' : 'cancel'));
+  say('cancel', t('cancel'));
   say('explain', t(kind === 'clear' ? 'clearHelp' : 'privacy'));
   $('yes').onclick = () => {
     $('sheet').close();
@@ -359,26 +374,7 @@ $('purge').onclick=$('clear').onclick = () =>
       say('location', '');
     }),
   );
-function change(reset) {
-  return run('', async () => {
-    info = await invoke('change', { reset });
-  });
-}
-$('model').onclick = () =>
-  run('', async () => {
-    info = await invoke('settings');
-    say('modelpath', info.path);
-    say('state', t(info.ready ? 'ready' : 'unavailable'));
-    $('default').hidden = !info.custom;
-    sheet('prefs', 'pick', () => change(false));
-  });
-$('default').onclick = () => {
-  $('sheet').close();
-  change(true);
-};
 $('cancel').onclick = () => $('sheet').close();
-$('cpu').checked = localStorage.getItem('cpu') === 'true';
-$('cpu').onchange = () => localStorage.setItem('cpu', String($('cpu').checked));
 $('form').onsubmit = (e) => {
   e.preventDefault();
   search();
@@ -399,6 +395,8 @@ $('ask').onclick = async () => {
     turns.push({query,text:result.text});turns=turns.slice(-8);
     reader = null;
     hits = answer.hits;
+    matchCount=hits.length;
+    pageOffset=0;
     $('list').scrollTop = 0;
   });
 };
@@ -417,7 +415,7 @@ $('side').onclick = () => {
   label($('side'), t($('sidebar').hidden ? 'show' : 'hide'));
 };
 document.addEventListener('keydown', (e) => {
-  if (busy || $('sheet').open || !(e.ctrlKey || e.metaKey)) return;
+  if (busy || document.querySelector('dialog[open]') || !(e.ctrlKey || e.metaKey)) return;
   const k = e.key.toLowerCase();
   if (['b', 'f', 'o', 'r', 'enter'].includes(k)) e.preventDefault();
   if (k === 'b') $('side').click();
@@ -427,56 +425,15 @@ document.addEventListener('keydown', (e) => {
   if (stats && k === 'enter') $('ask').click();
 });
 document.querySelectorAll('[data-icon]').forEach((n) => icon(n, n.dataset.icon));
-$('lang').value = localStorage.getItem('locale') || 'auto';
-$('lang').onchange = () => {
-  localStorage.setItem('locale', $('lang').value);
+window.applyPrefs = key => {
+  if (key !== 'locale') return;
+  const listTop=$('list').scrollTop, detailTop=$('detail').scrollTop;
+  const expanded=$('detail').querySelector('details')?.open;
+  const seq=sequence;
   translate();
+  if(expanded && $('detail').querySelector('details')) $('detail').querySelector('details').open=true;
+  requestAnimationFrame(()=>{
+    if(seq===sequence){ $('list').scrollTop=listTop; $('detail').scrollTop=detailTop; }
+  });
 };
 translate();
-invoke('settings')
-  .then((v) => {
-    info = v;
-    draw();
-  })
-  .catch(() => notice('config'));
-
-;(()=>{
- if(!window.__TAURI__?.core?.invoke)return;
- const messages={
- label:['版本与更新','Version & updates'],current:['当前版本','Current version'],latest:['最新稳定版','Latest stable release'],check:['检查更新','Check for updates'],open:['下载并校验','Download & verify'],rollback:['回退上版','Restore previous'],close:['关闭','Close'],checking:['正在访问 GitHub…','Contacting GitHub…'],error:['无法检查或启动更新，请检查网络或访问发布页。','Unable to check or start the update. Check your connection or visit Releases.'],none:['已是最新版本','Up to date'],manual:['仅在点击检查时连接 GitHub。可复制下方地址查看完整安装包。','Only contacts GitHub on request. Copy the URL below for full packages.'],tip:['Windows 便携版只更换主程序，请先完成正在进行的任务。在新窗口中核对路径，退出本程序后输入 YES 确认。其他依赖变化请下载完整包。','The Windows portable updater replaces only the executable. Finish active tasks, check the path in the new window, quit the app and type YES. Use the full package for dependency changes.'],confirm:['继续打开版本管理窗口？','Open the version manager?'],started:['请在版本管理窗口继续。','Continue in the version manager window.']};
- const zh=()=>document.documentElement.lang.startsWith('zh');
- const vt=k=>messages[k][zh()?0:1];
- const make=(tag,txt)=>{let e=document.createElement(tag);e.textContent=txt||'';return e};
- const btn=(key,f)=>{let e=make('button',vt(key));e.type='button';e.onclick=f;return e};
- const invoke=window.__TAURI__.core.invoke;
- const entry=btn('label',open);
- entry.id='versionButton';
- const foot=document.querySelector('aside footer, aside .bottom');
- if(!foot)return;
- foot.append(entry);
- new MutationObserver(()=>entry.textContent=vt('label')).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- async function open(){
- const dlg=make('dialog');dlg.id='releaseWindow';dlg.setAttribute('aria-label',vt('label'));
- const text=make('p',vt('manual')),result=make('p'),actions=make('div'),close=btn('close',()=>dlg.close());
- result.setAttribute('role','status');dlg.append(make('h2',vt('label')),text,result,actions,close);document.body.append(dlg);dlg.onclose=()=>dlg.remove();dlg.showModal();
- try{
- const meta=await invoke('release_info',{check:false});
- const url=make('code','https://github.com/'+meta.repo+'/releases');
- text.before(make('p',vt('current')+'  '+meta.version));text.after(url);
- async function run(rollback,version){
- if(!confirm(vt('confirm')+'\n'+vt('tip')))return;
- try{await invoke('release_task',{rollback,zh:zh(),version});result.textContent=vt('started');actions.replaceChildren()}catch{result.textContent=vt('error')}
- }
- const check=btn('check',async()=>{
- result.textContent=vt('checking');check.disabled=true;
- try{
- let v=await invoke('release_info',{check:true});
- result.textContent=(v.newer?vt('latest'):vt('none'))+'  '+v.latest+(meta.windows&&v.bytes?' · '+(v.bytes/1048576).toFixed(1)+' MiB':'')+'\n'+v.notes;
- if(v.newer&&meta.windows&&v.bytes){actions.prepend(btn('open',()=>run(false,v.latest)));check.remove()}
- }catch{result.textContent=vt('error')}finally{check.disabled=false}
- });
- actions.append(check);
- if(meta.windows){result.before(make('p',vt('tip')));actions.append(btn('rollback',()=>run(true,'')))}
- }catch{result.textContent=vt('error')}
- }
-})();

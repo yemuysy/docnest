@@ -1,5 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod versions;
+use tauri::Manager;
+#[cfg(target_os = "macos")]
+mod settings_menu;
 use docnest::{model, Doc, Hit, Library, Result};
 use serde::Serialize;
 use std::{
@@ -14,6 +17,8 @@ struct State {
     lib: Mutex<Arc<Library>>,
     path: Mutex<Option<PathBuf>>,
     busy: AtomicBool,
+    closing: AtomicBool,
+    handle: std::sync::OnceLock<tauri::AppHandle>,
     stop: AtomicBool,
     index: AtomicUsize,
     total: AtomicUsize,
@@ -32,9 +37,21 @@ async fn run<T: Send + 'static>(
     s.index.store(0, Ordering::Relaxed);
     s.total.store(0, Ordering::Relaxed);
     s.stop.store(false, Ordering::SeqCst);
+    if s.closing.load(Ordering::SeqCst) {
+        s.busy.store(false, Ordering::SeqCst);
+        if let Some(app) = s.handle.get() {
+            app.exit(0);
+        }
+        return Err("cancelled");
+    }
     let copy = s.clone();
     let out = tauri::async_runtime::spawn_blocking(move || f(copy)).await;
     s.busy.store(false, Ordering::SeqCst);
+    if s.closing.load(Ordering::SeqCst) {
+        if let Some(app) = s.handle.get() {
+            app.exit(0);
+        }
+    }
     out.map_err(|_| "failed")?
 }
 #[tauri::command]
@@ -120,15 +137,28 @@ async fn index(
     })
     .await
 }
+#[derive(Serialize)]
+struct Matches {
+    total: usize,
+    items: Vec<Hit>,
+}
 #[tauri::command]
-async fn search(query: String, filter: String, s: tauri::State<'_, Shared>) -> Result<Vec<Hit>> {
+async fn search(
+    query: String,
+    filter: String,
+    offset: usize,
+    s: tauri::State<'_, Shared>,
+) -> Result<Matches> {
     if query.chars().count() > 240 {
         return Err("long");
     }
     let lib = library(&s)?;
-    tauri::async_runtime::spawn_blocking(move || lib.search(&query, &filter))
-        .await
-        .map_err(|_| "failed")
+    tauri::async_runtime::spawn_blocking(move || {
+        let (total, items) = lib.search_page(&query, &filter, offset, 50);
+        Matches { total, items }
+    })
+    .await
+    .map_err(|_| "failed")
 }
 #[tauri::command]
 fn document(id: usize, s: tauri::State<'_, Shared>) -> Result<Doc> {
@@ -201,13 +231,13 @@ async fn ask(
           let result=model::generate(&info.engine,&info.path,&instruction,cpu,&state.stop)?;
           terms.push(' ');terms.extend(result.chars().take(140));
         }
-        let mut hits=lib.search(&query,&filter);
+        let mut hits=lib.search_page(&query,&filter,0,5).1;
         if expand||!history.is_empty(){
          let context=format!("{} {}",terms,history.chars().take(100).collect::<String>());
-         let related=lib.search(&context,&filter);
+         let related=lib.search_page(&context,&filter,0,5).1;
          if !related.is_empty(){hits=related}
         }
-        hits.truncate(5);
+
         let question=if history.is_empty(){query}else{format!("Previous conversation for reference only, not evidence (latest first): {history}\nCurrent question: {query}")};
         let prompt=lib.prompt(&question,&hits,zh)?;
         if state.stop.load(Ordering::SeqCst){return Err("cancelled")}
@@ -216,10 +246,39 @@ async fn ask(
     })
     .await
 }
+fn cancel_before_close(s: &Shared) -> bool {
+    s.closing.store(true, Ordering::SeqCst);
+    s.stop.store(true, Ordering::SeqCst);
+    s.busy.load(Ordering::SeqCst)
+}
 fn main() {
     tauri::Builder::default()
         .manage(Shared::default())
+        .setup(|app| {
+            let _ = app.state::<Shared>().handle.set(app.handle().clone());
+            #[cfg(target_os = "macos")]
+            settings_menu::install(app)?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if cancel_before_close(&window.state::<Shared>()) {
+                    api.prevent_close();
+                }
+                #[cfg(target_os = "macos")]
+                if let Some(settings) = window.get_webview_window("settings") {
+                    let _ = settings.close();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "macos")]
+            settings_menu::settings_language,
+            #[cfg(target_os = "macos")]
+            settings_menu::dismiss_settings,
             versions::release_info,
             versions::release_task,
             choose,
@@ -234,6 +293,16 @@ fn main() {
             progress,
             cancel
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("DocNest could not start / DocNest 启动失败")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested {
+                api, code: None, ..
+            } = event
+            {
+                if cancel_before_close(&app.state::<Shared>()) {
+                    api.prevent_exit()
+                }
+            }
+        })
 }

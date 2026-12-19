@@ -8,7 +8,7 @@ const browser = process.argv[2];
 if (!browser) throw Error('Pass a Chrome or Chromium executable / 请指定 Chrome 或 Chromium 路径');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docnest-test-'));
 try {
-  for (const x of ['app.js', 'messages.js', 'style.css'])
+  for (const x of ['app.js', 'preferences.css', 'preferences.js', 'release.js', 'messages.js', 'style.css'])
     fs.copyFileSync('ui/' + x, path.join(dir, x));
   fs.copyFileSync('tests/desktop.js', path.join(dir, 'desktop.js'));
   const file = path.join(dir, 'test.html');

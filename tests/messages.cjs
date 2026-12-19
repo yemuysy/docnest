@@ -15,4 +15,6 @@ for (const [id, pair] of Object.entries(messages)) {
 for (const m of (src('index.html') + src('app.js')).matchAll(/(?:data-t="|[^\w]t\(['\"])(\w+)/g)) {
   assert.ok(messages[m[1]], m[1]);
 }
+const prefs=src('preferences.js').replace(/docs\?\s*`([\s\S]+?)`:\s*`([\s\S]+?)`;/,(_,a,b)=>src('index.html').includes('DocNest')?a:b);
+for(const m of prefs.matchAll(/data-pref="(\w+)"/g))assert.ok(messages[m[1]],m[1]);
 console.log(Object.keys(messages).length, 'EN + zh-CN');

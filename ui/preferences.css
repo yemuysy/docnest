@@ -1,0 +1,40 @@
+:root{--pref-fg:var(--ink,var(--fg));--pref-bg:var(--side,var(--panel));--pref-row:var(--paper,var(--body));--pref-tint:var(--accent,#0966d8)}
+#openSettings{background:transparent;color:inherit;display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;font:inherit;font-weight:500;border:0;padding:8px 10px;border-radius:8px}
+#openSettings:hover{background:var(--hover,var(--field))}
+#openSettings svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round}
+#openSettings[hidden],#prefsPanel [hidden]{display:none!important}
+#prefsPanel{width:min(482px,94vw);color:var(--pref-fg);background:var(--pref-bg);padding:0;max-height:94vh;overflow:hidden;border:1px solid var(--line);border-radius:16px;font-size:14px;text-align:left}
+#prefsPanel[open],section#prefsPanel{display:flex;flex-direction:column}
+#prefsPanel h2{flex:none;font-size:19px;letter-spacing:-.25px;font-weight:650;margin:0;padding:20px 24px 12px;color:inherit;text-transform:none}
+#prefsPanel h3{font-size:13px;letter-spacing:normal;font-weight:600;margin:16px 2px 7px;color:var(--muted);text-transform:none}
+#prefsPanel p{font-size:13px;line-height:1.55;margin:8px 3px 17px;color:var(--muted)}
+.prefList{overflow:auto;scroll-padding:14px;overscroll-behavior:contain;padding:6px 24px;min-height:0}
+.prefGroup{background:var(--pref-row);border:1px solid var(--line);border-radius:11px}
+.prefLine,#prefsPanel #versionButton,.prefEnd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;min-height:46px}
+.prefLine+.prefLine{border-top:1px solid var(--line)}
+.prefLine[hidden]+.prefLine{border-top:1px solid var(--line)}
+#prefsPanel label{margin:0;display:block;color:inherit;cursor:pointer;line-height:1.45;flex:1}
+#prefsPanel select,#prefsPanel button{font:inherit;font-size:13px;margin:0;padding:6px 10px;min-height:30px;line-height:1.25;background:var(--pref-bg);border:1px solid var(--line);color:inherit;border-radius:7px}
+#prefsPanel select{max-width:56%;min-width:114px}
+#prefsPanel input[type=checkbox]{appearance:none;position:relative;width:36px;height:22px;border-radius:99px;flex:none;background:#797e87;cursor:pointer;margin:0}
+#prefsPanel input[type=checkbox]:checked{background:#0966d8}
+#prefsPanel input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0003}
+#prefsPanel input[type=checkbox]:checked::after{left:16px}
+#prefsPanel .prefModel div{min-width:0}
+#prefsPanel #short,#prefsPanel #state{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-weight:500}
+#prefsPanel #state{font-size:12px;color:var(--muted)}
+#prefsPanel #versionButton{background:transparent;color:var(--pref-tint);border:none;width:100%;text-align:left;font-size:14px;min-height:42px;padding:9px 14px}
+#prefsPanel #versionButton::after{content:'›';font-size:18px}
+#prefsPanel #prefDone{background:#0966d8;color:white;padding:7px 18px;flex:none}
+#prefsPanel button:hover:not(:disabled){filter:brightness(.93)}
+#prefsPanel #prefDone:hover{background:#0459c4}
+.prefEnd{flex:none;padding:12px 24px 18px}
+#prefFeedback{font-size:13px;max-height:18vh;overflow:auto}
+#prefsPanel :focus-visible,#openSettings:focus-visible{outline:2px solid var(--pref-tint);outline-offset:2px}
+body[data-settings-window]{display:block;width:auto;min-width:0;min-height:0;height:100vh;background:var(--pref-bg);overflow:hidden}
+body[data-settings-window] #prefsPanel{height:100vh;width:100%;max-height:none;border:0;border-radius:0}
+body[data-settings-window] #prefsPanel h2{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+body[data-settings-window] .prefList{padding-top:20px;flex:1}
+@media(prefers-color-scheme:dark){:root{--pref-tint:var(--accent,#76b8ff)}}
+@media(forced-colors:active){#prefsPanel input[type=checkbox]{appearance:auto}#prefsPanel input[type=checkbox]::after{display:none}}
+@media(max-height:555px){#prefsPanel h2{padding:13px 18px 8px}.prefList{padding:8px 18px}.prefEnd{padding:10px 18px}}

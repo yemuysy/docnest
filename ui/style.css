@@ -604,3 +604,7 @@ progress {
 #releaseWindow p,#releaseWindow code{font-size:13px;line-height:1.55;display:block;white-space:pre-line;max-height:155px;overflow:auto;overflow-wrap:anywhere;margin:12px 0;color:inherit;user-select:text}
 #releaseWindow button{color:ButtonText;background:ButtonFace;padding:6px 11px;margin:4px 7px 4px 0;font-size:13px;border-radius:9px;cursor:pointer;border:1px solid GrayText}
 #releaseWindow::backdrop{background:#080a1f55}
+
+#pager:not([hidden]){display:flex;align-items:center;gap:14px;margin-bottom:9px;font-size:13px;color:var(--muted)}
+#pager button{font-size:13px;color:var(--accent);border-radius:7px;padding:4px 9px;border:1px solid var(--line)}
+#pager button:disabled{color:var(--muted)}

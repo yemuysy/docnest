@@ -12,6 +12,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 out="$PWD/release"
 mkdir -p "$out" "$tmp/$app/docs"
 cp LICENSE README*.md "$tmp/$app/"
+cp docs/inference.md "$tmp/$app/docs/"
 cp -R docs/screenshots "$tmp/$app/docs/"
 for file in THIRD-PARTY.txt Setup-AI.ps1;do
   if [[ -f $file ]];then cp "$file" "$tmp/$app/";fi
