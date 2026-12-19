@@ -480,7 +480,7 @@ mod tests {
         assert_eq!(rows["items"][0]["path"], json!(trial));
         assert_eq!(rows["items"][0]["current"], true);
         assert_eq!(rows["items"][0]["qa"], false);
-        assert_eq!(rows["items"][1]["path"], json!(prior));
+        assert_eq!(Path::new(rows["items"][1]["path"].as_str().unwrap()), prior);
         assert_eq!(rows["items"][2]["qa"], true);
         assert_eq!(
             fs::read(&old).unwrap(),
